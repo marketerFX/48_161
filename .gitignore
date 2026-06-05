@@ -1,0 +1,6 @@
+# macOS
+.DS_Store
+
+# Playwright / MCP test artifacts
+.playwright-mcp/
+verify-full.jpg

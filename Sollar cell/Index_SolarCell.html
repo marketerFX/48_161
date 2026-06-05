@@ -173,6 +173,41 @@
     cursor:pointer;transition:border-color .2s,background .2s,color .2s}
   .printbtn:hover{border-color:var(--gold);background:#1f2c4e;color:var(--gold)}
 
+  /* ===== สไลด์ปรับกลางวัน/กลางคืน ติดกับกราฟ 24 ชม. ===== */
+  .daytune{background:linear-gradient(135deg,#16223f,#141b33);
+    border:1px solid var(--line);border-radius:13px;padding:14px 16px 13px;margin-bottom:16px}
+  .daytune label{justify-content:flex-start;gap:5px;flex-wrap:wrap;font-size:14.5px;color:var(--text);align-items:center}
+  .daytune label b{font-size:16px}
+  .daytune .sep{color:var(--line);margin:0 6px}
+  .daytune input[type=range]{margin-top:3px}
+  .daytune .mini{font-size:12px;margin-top:8px}
+
+  /* ===== ปฏิทินประมาณค่าไฟ 30 วัน ===== */
+  .caltabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .caltab{background:var(--card2);border:1px solid var(--line);color:var(--muted);font-family:inherit;
+    font-size:12.5px;font-weight:700;padding:9px 14px;border-radius:10px;cursor:pointer;transition:.15s}
+  .caltab:hover{border-color:var(--gold);color:var(--text)}
+  .caltab.on{background:linear-gradient(135deg,#ffd75e,#ff9d3d);color:#3a2400;border-color:transparent}
+  .calwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.cal{width:100%;border-collapse:separate;border-spacing:6px;table-layout:fixed;min-width:430px}
+  table.cal th{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:none;letter-spacing:0;
+    padding:0 0 3px;text-align:center;border:0}
+  table.cal th.we{color:var(--off)}
+  table.cal td{padding:0;border:0;vertical-align:top}
+  .cell{border-radius:11px;padding:7px 3px 8px;min-height:60px;border:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .cell .dn{font-size:10.5px;color:var(--muted);align-self:flex-start;margin:0 0 1px 3px;line-height:1}
+  .cell .cc{font-size:16px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums;line-height:1.1}
+  .cell .cc .cu{font-size:10px;opacity:.6;font-weight:600;margin-left:1px}
+  .cell.we{box-shadow:inset 0 0 0 1.5px #38bdf83a}
+  .cell.empty{background:transparent !important;border:1px dashed var(--line);opacity:.3;min-height:60px}
+  .calsum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  @media(max-width:560px){.calsum{grid-template-columns:1fr}}
+  .calheat{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--muted);margin-top:15px;flex-wrap:wrap}
+  .calheat .bar{height:9px;width:130px;border-radius:6px;
+    background:linear-gradient(90deg,hsl(150 70% 45%),hsl(55 80% 50%),hsl(0 75% 52%))}
+
   /* ===== ACCESSIBILITY & POLISH (UI/UX Pro Max) ===== */
   /* visible keyboard focus on every interactive element */
   a:focus-visible,button:focus-visible,select:focus-visible,
@@ -313,11 +348,6 @@
           <input type="range" id="pv" min="0" max="20" step="0.5" value="5">
         </div>
         <div class="field">
-          <label>ใช้ไฟกลางวัน (ช่วงแดด) <b><span id="lblDay">50</span>%</b></label>
-          <input type="range" id="day" min="0" max="100" step="5" value="50">
-          <div class="mini">ยิ่งใช้ไฟกลางวันมาก โซลาร์ยิ่งคุ้ม</div>
-        </div>
-        <div class="field">
           <label>การไฟฟ้า</label>
           <select id="prov">
             <option value="PEA" selected>PEA (ต่างจังหวัด)</option>
@@ -375,6 +405,13 @@
       <!-- 24h profile -->
       <div class="card">
         <h2><span class="ic">🕐</span> พฤติกรรมการใช้ไฟ 24 ชั่วโมง (วันธรรมดา)</h2>
+        <div class="field daytune">
+          <label><span class="ic">☀️</span> กลางวัน <b style="color:var(--peak)"><span id="lblDay">50</span>%</b>
+            <span class="sep">|</span>
+            <span class="ic">🌙</span> กลางคืน <b style="color:var(--off)"><span id="lblNight">50</span>%</b></label>
+          <input type="range" id="day" min="0" max="100" step="5" value="50" aria-label="สัดส่วนการใช้ไฟกลางวัน เป็นเปอร์เซ็นต์">
+          <div class="mini">🎚️ ลากปรับสัดส่วน <b style="color:var(--text)">กลางวัน / กลางคืน</b> แล้วดูกราฟด้านล่างขยับทันที — ยิ่งใช้ไฟกลางวันมาก โซลาร์ยิ่งคุ้ม</div>
+        </div>
         <div class="chartbox"><svg id="chart24" viewBox="0 0 760 280"></svg></div>
         <div class="legend">
           <span><span class="dot" style="background:#3b4a6b"></span>ใช้ไฟ (Off-Peak)</span>
@@ -458,6 +495,28 @@
         <table><tbody id="detail"></tbody></table>
         <div class="foot" id="note"></div>
       </div>
+
+      <!-- 30-day forecast calendar -->
+      <div class="card">
+        <h2><span class="ic">🗓️</span> ปฏิทินประมาณค่าไฟรายวัน (30 วัน)</h2>
+        <div class="mini" style="margin-bottom:14px">เลือกสถานการณ์ที่อยากดู — แต่ละช่องคือค่าไฟ<b style="color:var(--text)">โดยประมาณของวันนั้น</b> (สีเขียว = ถูก · สีแดง = แพง)</div>
+        <div class="caltabs" id="calTabs">
+          <button type="button" class="caltab" data-scn="sT">☀️ โซลาร์ + หม้อ TOU</button>
+          <button type="button" class="caltab" data-scn="sN">☀️ โซลาร์ + มิเตอร์ปกติ</button>
+          <button type="button" class="caltab" data-scn="before">🏠 ก่อนติดโซลาร์ (ตอนนี้)</button>
+        </div>
+        <div class="calwrap"><table class="cal" id="calTable"></table></div>
+        <div class="calheat">
+          <span>ถูก</span><span class="bar"></span><span>แพง</span>
+          <span style="margin-left:auto">วันหยุด (ส–อา) มีกรอบสีฟ้า</span>
+        </div>
+        <div class="calsum">
+          <div class="stat"><div class="k">รวมทั้ง 30 วัน · <span id="calScnLbl">–</span></div><div class="v num" id="calTotal" style="font-size:20px">–</div></div>
+          <div class="stat"><div class="k">เฉลี่ยต่อวัน</div><div class="v num" id="calAvg" style="font-size:20px;color:var(--gold)">–</div></div>
+          <div class="stat"><div class="k">วันถูกสุด – แพงสุด</div><div class="v num" id="calRange" style="font-size:17px">–</div></div>
+        </div>
+        <div class="foot">* เริ่มต้นที่วันจันทร์ · เสาร์–อาทิตย์ การไฟฟ้าคิดแบบ Off-Peak ทั้งวัน (มิเตอร์ TOU จึงถูกกว่า) · สมมติสภาพอากาศสลับวันแดดจัด/มีเมฆ ทำให้โซลาร์ผลิตไม่เท่ากันแต่ละวัน · ค่าเฉลี่ยรวมแล้วเท่ากับค่าไฟ/เดือนด้านบน</div>
+      </div>
     </div>
   </div>
 </div>
@@ -515,6 +574,7 @@ function calc(){
   [['use',100,2000],['pv',0,20],['day',0,100],['yield',2.5,5]].forEach(([id,a,b])=>{
     $(id).style.setProperty('--p',((+$(id).value-a)/(b-a)*100)+'%');});
   $('lblUse').textContent=use; $('lblPv').textContent=pv; $('lblDay').textContent=Math.round(dayPct*100);
+  if($('lblNight')) $('lblNight').textContent=100-Math.round(dayPct*100);
   $('lblYield').textContent=yld.toFixed(1); $('pillPv').textContent=pv; $('pillProv').textContent=$('prov').value;
   const pvMonth=pv*yld*30; $('pvMonth').textContent=Math.round(pvMonth);
 
@@ -586,6 +646,7 @@ function calc(){
 
   drawChart24(use,pvMonth,dayPct);
   drawChart12(arr);
+  CAL.m=m; CAL.P={use,pvMonth,dayPct,r}; drawCalendar();
 }
 
 /* ============ 24H CHART (SVG) ============ */
@@ -642,6 +703,63 @@ function drawChart12(arr){
   });
   $('chart12').innerHTML=s;
 }
+
+/* ============ ปฏิทินประมาณค่าไฟ 30 วัน ============ */
+const CAL={};
+// สภาพอากาศรายวัน (โซลาร์ผลิตมาก/น้อย) และการใช้ไฟรายวันที่ไม่เท่ากัน — เฉลี่ย ≈ 1.0
+const CAL_WEATHER=[1.05,0.98,1.10,0.72,0.86,1.12,1.08, 0.95,1.00,1.15,1.06,0.68,0.82,1.10, 1.04,0.92,1.13,1.07,0.75,0.88,1.11, 1.00,1.14,1.05,0.70,0.90,1.09,1.06, 0.97,1.12];
+const CAL_USEF  =[1.00,0.88,1.18,0.95,1.10,0.82,1.22, 0.93,1.15,0.86,1.05,1.20,0.90,1.08, 0.84,1.12,0.98,1.16,0.89,1.06,0.80, 1.10,0.94,1.19,0.87,1.13,0.96,1.21, 0.91,1.07];
+const CAL_DOW=['จ','อ','พ','พฤ','ศ','ส','อา'];
+const CAL_SCN={
+  sT:{label:'โซลาร์ + หม้อ TOU', solar:true, tou:true},
+  sN:{label:'โซลาร์ + มิเตอร์ปกติ', solar:true, tou:false},
+  before:{label:'ก่อนติดโซลาร์', solar:false, tou:false}
+};
+let calScn=null;
+// น้ำหนักค่าไฟของแต่ละวัน (วันธรรมดา/วันหยุด + แดดมาก/น้อย)
+function calDayWeight(i,solar,tou,P){
+  const weekend=(i%7)>=5;
+  const dailyUse=P.use/30*CAL_USEF[i], daySolar=P.pvMonth/30*CAL_WEATHER[i];
+  const dU=dailyUse*P.dayPct, nU=dailyUse*(1-P.dayPct);
+  const self=solar?Math.min(daySolar,dU):0;
+  const gD=Math.max(dU-self,0), gN=nU;
+  if(tou){const pk=P.r.pk+P.r.ft, of=P.r.of+P.r.ft; return gD*(weekend?of:pk)+gN*of;}
+  return gD+gN; // มิเตอร์ปกติ: เรตคงที่ → แปรผันตามหน่วยที่ซื้อจากกริด
+}
+function calHeat(t){const h=150-150*Math.max(0,Math.min(1,t));
+  return {bg:`hsla(${h} 70% 45% / .17)`, bd:`hsla(${h} 70% 55% / .45)`, tx:`hsl(${h} 82% 70%)`};}
+function drawCalendar(){
+  if(!CAL.m)return;
+  const m=CAL.m, P=CAL.P;
+  if(!calScn) calScn=(m.sT<m.sN)?'sT':'sN';               // เริ่มที่สถานการณ์ที่ถูกที่สุด
+  document.querySelectorAll('.caltab').forEach(b=>b.classList.toggle('on',b.dataset.scn===calScn));
+  const scn=CAL_SCN[calScn];
+  const bill= calScn==='before'? m.nN : (scn.tou? m.sT : m.sN);
+  const w=[]; let sum=0;
+  for(let i=0;i<30;i++){const x=calDayWeight(i,scn.solar,scn.tou,P); w.push(x); sum+=x;}
+  const cost=w.map(x=> sum>0? bill*x/sum : bill/30);       // ปรับให้รวม 30 วัน = ค่าไฟ/เดือน
+  const min=Math.min(...cost), max=Math.max(...cost), span=max-min;
+  let html='<thead><tr>'+CAL_DOW.map((d,i)=>`<th class="${i>=5?'we':''}">${d}</th>`).join('')+'</tr></thead><tbody>';
+  for(let r=0;r<5;r++){html+='<tr>';
+    for(let c=0;c<7;c++){const i=r*7+c;
+      if(i>=30){html+='<td><div class="cell empty"></div></td>';continue;}
+      const t= span>0.01?(cost[i]-min)/span:0.5, col=calHeat(t), we=(c>=5);
+      html+=`<td><div class="cell ${we?'we':''}" style="background:${col.bg};border-color:${col.bd}" `+
+        `title="วันที่ ${i+1} (${CAL_DOW[c]}${we?' · วันหยุด':''}) ≈ ${baht(cost[i])} บาท">`+
+        `<span class="dn">${i+1}</span>`+
+        `<span class="cc" style="color:${col.tx}">${baht(cost[i])}<span class="cu">฿</span></span></div></td>`;
+    }
+    html+='</tr>';
+  }
+  html+='</tbody>';
+  $('calTable').innerHTML=html;
+  const total=cost.reduce((a,b)=>a+b,0);
+  $('calTotal').textContent=baht(total)+' ฿';
+  $('calAvg').textContent=baht(total/30)+' ฿';
+  $('calRange').textContent=baht(min)+' – '+baht(max)+' ฿';
+  $('calScnLbl').textContent=scn.label;
+}
+$('calTabs').addEventListener('click',e=>{const b=e.target.closest('.caltab'); if(!b)return; calScn=b.dataset.scn; drawCalendar();});
 
 /* ============ APPLIANCE SIMULATOR ============ */
 // h=ชม./วัน, t=ช่วงเวลา (d=กลางวัน, n=กลางคืน, b=ทั้งวัน)
