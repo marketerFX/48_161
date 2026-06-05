@@ -126,6 +126,42 @@
   .applybtn:hover{filter:brightness(1.08);transform:translateY(-1px)}
   .esplit{display:flex;gap:10px;height:9px;border-radius:6px;overflow:hidden;margin-top:6px;min-width:160px}
   .esplit .d{background:var(--peak)} .esplit .n{background:var(--off)}
+
+  /* ===== SIMPLE SUMMARY (ด้านบน — อ่านง่ายสำหรับทุกคน) ===== */
+  .summary{background:linear-gradient(135deg,#15264c,#0e1530);
+    border:1px solid var(--line);border-radius:24px;padding:28px 28px 26px;margin-bottom:26px;box-shadow:0 22px 55px -28px #000c}
+  .sum-title{font-size:27px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:11px}
+  .sum-sub{color:var(--muted);font-size:15.5px;margin-top:7px}
+  .sum-sub b{color:var(--gold)}
+  .cmps{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
+  @media(max-width:820px){.cmps{grid-template-columns:1fr}}
+  .cmp{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:20px 20px 22px}
+  .cmp-h{font-size:17px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:9px}
+  .cmp-h .n{flex:none;width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#ffd75e,#ff9d3d);
+    color:#3a2400;display:grid;place-items:center;font-size:16px;font-weight:800}
+  .cmp-note{font-size:12.5px;color:var(--muted);margin:0 0 16px 37px;line-height:1.5}
+  .cmp-row{display:flex;align-items:stretch;gap:10px}
+  .cmp-box{flex:1;text-align:center;background:#0d142b;border:1px solid var(--line);border-radius:14px;padding:15px 8px}
+  .cmp-box.after{border-color:#34d39955;background:#0f2a22}
+  .cmp-box .lab{font-size:13.5px;color:var(--muted);min-height:36px;display:flex;align-items:center;justify-content:center;line-height:1.3}
+  .cmp-box .amt{font-size:29px;font-weight:800;letter-spacing:-.6px;margin-top:6px}
+  .cmp-box.after .amt{color:var(--green)}
+  .cmp-box .u{font-size:12px;color:var(--muted);margin-top:1px}
+  .cmp-arrow{display:grid;place-items:center;font-size:24px;color:var(--gold);min-width:24px}
+  .cmp-diff{margin-top:15px;text-align:center;font-size:17px;font-weight:800;padding:11px;border-radius:13px}
+  .cmp-diff.save{background:#34d39918;color:var(--green)}
+  .cmp-diff.lose{background:#fb718518;color:var(--red)}
+  .sum-final{margin-top:20px;background:linear-gradient(135deg,#0d2c22,#10324a);border:1px solid #34d39966;
+    border-radius:18px;padding:20px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .sum-final.no{background:linear-gradient(135deg,#16264a,#10324a);border-color:var(--line)}
+  .sum-final .em{font-size:40px;line-height:1}
+  .sum-final .ft{font-size:16.5px;color:var(--text);line-height:1.5}
+  .sum-final .ft b{color:var(--gold)}
+  .sum-final .fb{font-size:32px;font-weight:800;color:var(--green);letter-spacing:-.6px;margin-top:3px}
+  .sum-final .fy{font-size:15px;color:var(--muted)}
+  .sum-hint{font-size:13px;color:var(--muted);margin-top:16px;text-align:center}
+  .sum-hint b{color:var(--gold)}
+  @media(max-width:560px){.sum-title{font-size:22px}.cmp-box .amt{font-size:24px}.sum-final .fb{font-size:26px}}
 </style>
 </head>
 <body>
@@ -138,6 +174,66 @@
     </div>
     <div class="pill">การไฟฟ้า <b id="pillProv">PEA</b> · โซลาร์ <b id="pillPv">5</b> kW</div>
   </header>
+
+  <!-- ============ สรุปง่าย ๆ (ด้านบน) ============ -->
+  <section class="summary">
+    <div class="sum-title">💡 สรุปง่าย ๆ — ค่าไฟต่อเดือนต่างกันเท่าไหร่?</div>
+    <div class="sum-sub">บ้านใช้ไฟ <b id="sumUse">720</b> หน่วย/เดือน · โซลาร์เซลล์ <b id="sumPv">5</b> kW · การไฟฟ้า <b id="sumProv">PEA</b> &nbsp;(ตัวเลขเป็นค่าโดยประมาณต่อเดือน)</div>
+
+    <div class="cmps">
+      <!-- เปรียบเทียบที่ 1: ติดโซลาร์ -->
+      <div class="cmp">
+        <div class="cmp-h"><span class="n">1</span> ติด “โซลาร์เซลล์” ช่วยได้แค่ไหน?</div>
+        <div class="cmp-note">ใช้มิเตอร์แบบเดิม (มิเตอร์ปกติ) เปรียบเทียบก่อน–หลังติดแผงโซลาร์บนหลังคา</div>
+        <div class="cmp-row">
+          <div class="cmp-box">
+            <div class="lab">ก่อนติดตั้ง<br>โซลาร์เซลล์</div>
+            <div class="amt num" id="cmpA_b">– ฿</div>
+            <div class="u">บาท / เดือน</div>
+          </div>
+          <div class="cmp-arrow">➜</div>
+          <div class="cmp-box after">
+            <div class="lab">หลังติดตั้ง<br>โซลาร์เซลล์</div>
+            <div class="amt num" id="cmpA_a">– ฿</div>
+            <div class="u">บาท / เดือน</div>
+          </div>
+        </div>
+        <div class="cmp-diff save" id="cmpA_d">–</div>
+      </div>
+
+      <!-- เปรียบเทียบที่ 2: เปลี่ยนหม้อ TOU -->
+      <div class="cmp">
+        <div class="cmp-h"><span class="n">2</span> เปลี่ยนเป็น “หม้อ TOU” ช่วยได้แค่ไหน?</div>
+        <div class="cmp-note">หม้อ TOU = มิเตอร์คิดค่าไฟตามเวลา (กลางคืน/วันหยุดถูก · กลางวันวันธรรมดาแพง) · เทียบตอนที่ติดโซลาร์แล้ว</div>
+        <div class="cmp-row">
+          <div class="cmp-box">
+            <div class="lab">ก่อนเปลี่ยน<br>(มิเตอร์ปกติ)</div>
+            <div class="amt num" id="cmpB_b">– ฿</div>
+            <div class="u">บาท / เดือน</div>
+          </div>
+          <div class="cmp-arrow">➜</div>
+          <div class="cmp-box after">
+            <div class="lab">หลังเปลี่ยน<br>(หม้อ TOU)</div>
+            <div class="amt num" id="cmpB_a">– ฿</div>
+            <div class="u">บาท / เดือน</div>
+          </div>
+        </div>
+        <div class="cmp-diff save" id="cmpB_d">–</div>
+      </div>
+    </div>
+
+    <!-- บรรทัดสรุปรวม -->
+    <div class="sum-final" id="sumFinal">
+      <div class="em">✅</div>
+      <div>
+        <div class="ft" id="sumFinalText">ทำทั้งสองอย่าง (โซลาร์เซลล์ + หม้อ TOU) ประหยัดได้รวม</div>
+        <div class="fb num" id="sumFinalBig">– ฿/เดือน</div>
+        <div class="fy num" id="sumFinalYear">≈ – ฿/ปี</div>
+      </div>
+    </div>
+
+    <div class="sum-hint">อยากดูรายละเอียดการคำนวณ ปรับให้ตรงกับบ้านคุณ — เลื่อนลงด้านล่าง <b>↓</b> ปรับจำนวนหน่วยไฟ ขนาดโซลาร์ และอุปกรณ์ไฟฟ้าได้</div>
+  </section>
 
   <div class="layout">
     <!-- ============ CONTROLS ============ -->
@@ -326,6 +422,11 @@ const VAT=1.07;
 function normalBill(u,r){return (tiered(u,r)+r.ft*u+r.svN)*VAT;}
 function touBill(gP,gO,r){return (r.pk*gP+r.of*gO+r.ft*(gP+gO)+r.svT)*VAT;}
 const pos=x=>x<0?0:x;
+// แสดงผลส่วนต่าง (ประหยัด = เขียว / แพงขึ้น = แดง)
+function setDiff(el,diff,saveWord){
+  if(diff>=0){el.className='cmp-diff save';el.innerHTML=`↓ ${saveWord} ${baht(diff)} บาท/เดือน`;}
+  else{el.className='cmp-diff lose';el.innerHTML=`↑ แพงขึ้น ${baht(-diff)} บาท/เดือน`;}
+}
 
 // compute one month
 function month(use,pvProd,dayPct,r){
@@ -362,6 +463,23 @@ function calc(){
   $('b_sN').textContent=baht(m.sN); $('b_sT').textContent=baht(m.sT);
   $('b_sN').className='num'+(m.sN<=m.sT?' best':''); $('b_sT').className='num'+(m.sT<m.sN?' best':''); $('b_sW').innerHTML=tag(m.sN,m.sT);
   $('sav_N').textContent='−'+baht(m.nN-m.sN); $('sav_T').textContent='−'+baht(m.nT-m.sT);
+
+  // ---- สรุปง่าย ๆ (ด้านบน)
+  $('sumUse').textContent=use; $('sumPv').textContent=pv; $('sumProv').textContent=$('prov').value;
+  // 1) ผลของการติดโซลาร์ (มิเตอร์ปกติ): ก่อน=m.nN → หลัง=m.sN
+  $('cmpA_b').textContent=baht(m.nN)+' ฿'; $('cmpA_a').textContent=baht(m.sN)+' ฿';
+  setDiff($('cmpA_d'), m.nN-m.sN, 'ประหยัด');
+  // 2) ผลของการเปลี่ยนหม้อ TOU (ตอนมีโซลาร์แล้ว): มิเตอร์ปกติ=m.sN → TOU=m.sT
+  $('cmpB_b').textContent=baht(m.sN)+' ฿'; $('cmpB_a').textContent=baht(m.sT)+' ฿';
+  setDiff($('cmpB_d'), m.sN-m.sT, 'ประหยัดเพิ่ม');
+  // สรุปรวม: จากเริ่มต้น (มิเตอร์ปกติ ไม่มีโซลาร์) → ทางเลือกที่ถูกที่สุด
+  const bestAfter=Math.min(m.sN,m.sT), touWorth=m.sT<m.sN, totalSaveM=m.nN-bestAfter;
+  $('sumFinalText').innerHTML= touWorth
+    ? `ทำทั้งสองอย่าง — ติด<b>โซลาร์เซลล์</b> + เปลี่ยนเป็น<b>หม้อ TOU</b> ประหยัดได้รวมประมาณ`
+    : `ติด<b>โซลาร์เซลล์</b> (ใช้มิเตอร์ปกติพอ ยังไม่ต้องเปลี่ยนหม้อ TOU) ประหยัดได้ประมาณ`;
+  $('sumFinalBig').textContent=(totalSaveM>=0?'~':'+')+baht(Math.abs(totalSaveM))+' ฿/เดือน';
+  $('sumFinalYear').textContent='≈ '+baht(Math.abs(totalSaveM)*12)+' ฿/ปี';
+  $('sumFinal').className='sum-final'+(totalSaveM>0?'':' no');
 
   // ---- 12 month projection
   let yB=0,yN=0,yT=0; const arr=[];
