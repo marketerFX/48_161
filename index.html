@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar + TOU Dashboard | เครื่องคำนวณค่าไฟโซลาร์</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body { background: #0b1220; }
+  iframe {
+    display: block;
+    border: 0;
+    width: 100%;
+    height: 100vh;
+  }
+</style>
+</head>
+<body>
+  <!-- ดึงหน้าเพจจากโฟลเดอร์ Sollar cell มาแสดงผลแบบเต็มจอ -->
+  <iframe
+    src="Sollar%20cell/Index_SolarCell.html"
+    title="Solar + TOU Dashboard"
+    allowfullscreen></iframe>
+
+  <script>
+    // เผื่อกรณีเบราว์เซอร์บล็อก iframe ให้ redirect ไปหน้าเพจตรง ๆ
+    var page = "Sollar%20cell/Index_SolarCell.html";
+    var frame = document.querySelector("iframe");
+    frame.addEventListener("error", function () {
+      window.location.href = page;
+    });
+  </script>
+</body>
+</html>
