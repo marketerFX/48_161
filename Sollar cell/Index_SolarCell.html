@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="เครื่องคำนวณค่าไฟโซลาร์เซลล์ + มิเตอร์ TOU — เปรียบเทียบค่าไฟก่อน/หลังติดตั้ง ประหยัดได้เท่าไหร่ พร้อมประมาณการ 1 ปี">
+<meta name="theme-color" content="#0a0f1f">
 <title>Solar + TOU Dashboard | เครื่องคำนวณค่าไฟโซลาร์</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -159,9 +161,66 @@
   .sum-final .ft b{color:var(--gold)}
   .sum-final .fb{font-size:32px;font-weight:800;color:var(--green);letter-spacing:-.6px;margin-top:3px}
   .sum-final .fy{font-size:15px;color:var(--muted)}
-  .sum-hint{font-size:13px;color:var(--muted);margin-top:16px;text-align:center}
+  .sum-hint{font-size:13px;color:var(--muted);text-align:center}
   .sum-hint b{color:var(--gold)}
   @media(max-width:560px){.sum-title{font-size:22px}.cmp-box .amt{font-size:24px}.sum-final .fb{font-size:26px}}
+
+  /* print / action buttons in summary */
+  .sum-actions{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+  .sum-actions .sum-hint{margin:0;text-align:left;flex:1;min-width:200px}
+  .printbtn{flex:none;display:inline-flex;align-items:center;gap:7px;background:var(--card2);border:1px solid var(--line);
+    color:var(--text);font-family:inherit;font-size:14px;font-weight:700;padding:11px 18px;border-radius:12px;
+    cursor:pointer;transition:border-color .2s,background .2s,color .2s}
+  .printbtn:hover{border-color:var(--gold);background:#1f2c4e;color:var(--gold)}
+
+  /* ===== ACCESSIBILITY & POLISH (UI/UX Pro Max) ===== */
+  /* visible keyboard focus on every interactive element */
+  a:focus-visible,button:focus-visible,select:focus-visible,
+  input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:9px}
+  input[type=range]:focus-visible{outline:3px solid var(--gold);outline-offset:5px}
+  select{cursor:pointer}
+  input[type=range]{cursor:pointer}
+
+  /* bigger, easier touch targets on touch devices (≥44px) */
+  @media (pointer:coarse){
+    .stepper button{width:44px;height:44px;font-size:21px}
+    .whenbtn{width:46px;height:44px;font-size:18px}
+    .hin{min-height:44px;font-size:15px}
+    input[type=range]::-webkit-slider-thumb{width:24px;height:24px}
+  }
+
+  /* larger text on small screens — easier for everyone, โดยเฉพาะผู้สูงอายุ */
+  @media (max-width:600px){
+    body{padding:16px}
+    .sum-sub{font-size:14.5px} .cmp-note{font-size:13px}
+    .mini{font-size:12.5px} .foot{font-size:12.5px}
+    .legend{font-size:13px} table{font-size:15px}
+    .field label{font-size:14px} .field label b{font-size:16px}
+    .stat .k{font-size:13px} .stat .d{font-size:12.5px} .pill{font-size:12.5px}
+  }
+
+  /* respect reduced-motion preference */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{transition-duration:.001ms!important;animation-duration:.001ms!important;
+      animation-iteration-count:1!important;scroll-behavior:auto!important}
+    .applybtn:hover{transform:none}
+  }
+
+  /* print: clean white one-page summary handout */
+  @media print{
+    body{background:#fff;color:#111;padding:0}
+    header .pill{display:none}
+    .summary{background:#fff;border:1px solid #ccc;box-shadow:none;color:#111}
+    .sum-title,.cmp-h{color:#111}
+    .sum-sub,.cmp-note,.cmp-box .lab,.cmp-box .u,.sum-final .fy{color:#333}
+    .cmp,.cmp-box{background:#fff;border:1px solid #ccc}
+    .cmp-box.after{background:#eafaf2;border-color:#0a7a52}
+    .cmp-box .amt{color:#111} .cmp-box.after .amt{color:#0a7a52}
+    .cmp-diff.save{background:#eafaf2;color:#0a7a52} .cmp-diff.lose{background:#fdecee;color:#c02b3f}
+    .sum-final{background:#eafaf2;border:1px solid #0a7a52;color:#111}
+    .sum-final .ft,.sum-final .fb{color:#0a7a52}
+    .layout,.sum-actions{display:none !important}
+  }
 </style>
 </head>
 <body>
@@ -177,7 +236,7 @@
 
   <!-- ============ สรุปง่าย ๆ (ด้านบน) ============ -->
   <section class="summary">
-    <div class="sum-title">💡 สรุปง่าย ๆ — ค่าไฟต่อเดือนต่างกันเท่าไหร่?</div>
+    <div class="sum-title"><span class="ic">💡</span> สรุปง่าย ๆ — ค่าไฟต่อเดือนต่างกันเท่าไหร่?</div>
     <div class="sum-sub">บ้านใช้ไฟ <b id="sumUse">720</b> หน่วย/เดือน · โซลาร์เซลล์ <b id="sumPv">5</b> kW · การไฟฟ้า <b id="sumProv">PEA</b> &nbsp;(ตัวเลขเป็นค่าโดยประมาณต่อเดือน)</div>
 
     <div class="cmps">
@@ -232,7 +291,12 @@
       </div>
     </div>
 
-    <div class="sum-hint">อยากดูรายละเอียดการคำนวณ ปรับให้ตรงกับบ้านคุณ — เลื่อนลงด้านล่าง <b>↓</b> ปรับจำนวนหน่วยไฟ ขนาดโซลาร์ และอุปกรณ์ไฟฟ้าได้</div>
+    <div class="sum-actions">
+      <button type="button" class="printbtn" id="printBtn" aria-label="พิมพ์ หรือ บันทึกหน้าสรุปเป็นไฟล์ PDF">
+        <span class="ic">🖨️</span> พิมพ์ / บันทึกสรุป
+      </button>
+      <div class="sum-hint">อยากดูรายละเอียดการคำนวณ ปรับให้ตรงกับบ้านคุณ — เลื่อนลงด้านล่าง <b>↓</b> ปรับจำนวนหน่วยไฟ ขนาดโซลาร์ และอุปกรณ์ไฟฟ้าได้</div>
+    </div>
   </section>
 
   <div class="layout">
@@ -333,7 +397,7 @@
             <div class="esplit"><div class="d" id="eSplitD" style="width:50%"></div><div class="n" id="eSplitN" style="width:50%"></div></div>
             <div class="lab" style="margin-top:5px">☀️ กลางวัน <b id="eDay" style="color:var(--peak)">0</b> · 🌙 กลางคืน <b id="eNight" style="color:var(--off)">0</b> หน่วย (<b id="eDayPct">0</b>% กลางวัน)</div>
           </div>
-          <button class="applybtn" id="applyBtn">📥 ใช้ตัวเลขนี้<br>กับเครื่องคำนวณ</button>
+          <button type="button" class="applybtn" id="applyBtn" aria-label="นำตัวเลขพลังงานจากอุปกรณ์ไปใส่ในเครื่องคำนวณด้านบน">📥 ใช้ตัวเลขนี้<br>กับเครื่องคำนวณ</button>
         </div>
 
         <div style="margin-top:20px">
@@ -602,18 +666,18 @@ const WICON={d:'☀️',n:'🌙',b:'🌗'}, WNEXT={d:'n',n:'b',b:'d'}, WTXT={d:'
 function renderApps(){
   $('appgrid').innerHTML=APPLIANCES.map(a=>`
     <div class="app ${qty[a.id]>0?'on':''}" data-id="${a.id}">
-      <div class="ai">${a.icon}</div>
+      <div class="ai" aria-hidden="true">${a.icon}</div>
       <div class="an">${a.name}</div>
       <div class="aw">${a.w} W/ตัว</div>
       <div class="stepper">
-        <button data-act="dec" data-id="${a.id}">−</button>
-        <span class="q">${qty[a.id]}</span>
-        <button data-act="inc" data-id="${a.id}">+</button>
+        <button type="button" data-act="dec" data-id="${a.id}" aria-label="ลดจำนวน ${a.name}">−</button>
+        <span class="q" aria-live="polite" aria-label="${a.name} ${qty[a.id]} เครื่อง">${qty[a.id]}</span>
+        <button type="button" data-act="inc" data-id="${a.id}" aria-label="เพิ่มจำนวน ${a.name}">+</button>
       </div>
       <div class="hrsrow">
-        <input type="number" class="hin" data-id="${a.id}" value="${hrs[a.id]}" min="0" max="24" step="0.5">
+        <input type="number" class="hin" data-id="${a.id}" value="${hrs[a.id]}" min="0" max="24" step="0.5" aria-label="ชั่วโมงต่อวันของ ${a.name}">
         <span class="hl">ชม./วัน</span>
-        <button class="whenbtn" data-when="${a.id}" title="ใช้ช่วง: ${WTXT[when[a.id]]}">${WICON[when[a.id]]}</button>
+        <button type="button" class="whenbtn" data-when="${a.id}" title="ใช้ช่วง: ${WTXT[when[a.id]]}" aria-label="ช่วงเวลาใช้ ${a.name}: ${WTXT[when[a.id]]} (กดเพื่อเปลี่ยน)">${WICON[when[a.id]]}</button>
       </div>
     </div>`).join('');
 }
@@ -697,6 +761,17 @@ function updateSim(){
 
 ids.forEach(id=>{ $(id).addEventListener('input',()=>{calc();updateSim();}); $(id).addEventListener('change',()=>{calc();updateSim();}); });
 renderApps(); calc(); updateSim();
+
+/* ============ ACCESSIBILITY WIRING ============ */
+// ผูก <label> กับ control ที่ตามมา (คลิกป้ายเพื่อโฟกัส) + ตั้งชื่อสไลเดอร์ให้ screen reader
+document.querySelectorAll('.field').forEach(f=>{
+  const lab=f.querySelector('label'), c=f.querySelector('input,select');
+  if(lab&&c&&c.id){ if(!lab.htmlFor) lab.htmlFor=c.id; if(!c.getAttribute('aria-label')) c.setAttribute('aria-label',lab.textContent.trim()); }
+});
+// ไอคอน emoji เป็นของตกแต่ง — ซ่อนจาก screen reader (มีข้อความกำกับทุกจุดอยู่แล้ว)
+document.querySelectorAll('.ic,.logo,.cmp-arrow,.sum-final .em,.app .ai').forEach(e=>e.setAttribute('aria-hidden','true'));
+// ปุ่มพิมพ์ / บันทึกสรุป
+$('printBtn').addEventListener('click',()=>window.print());
 </script>
 </body>
 </html>
