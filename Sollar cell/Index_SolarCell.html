@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar + TOU Dashboard | เครื่องคำนวณค่าไฟโซลาร์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0f1f; --bg2:#0e1530; --card:rgba(28,38,64,.72); --card2:#1a2440;
+    --line:rgba(120,140,180,.18); --text:#eef3fb; --muted:#94a4c4;
+    --gold:#ffc83d; --green:#34d399; --red:#fb7185; --blue:#60a5fa;
+    --peak:#f59e0b; --off:#38bdf8; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Noto Sans Thai","Inter",-apple-system,sans-serif;color:var(--text);
+    background:
+      radial-gradient(900px 600px at 12% -5%, #1d2a55 0%, transparent 55%),
+      radial-gradient(800px 500px at 100% 0%, #3a2150 0%, transparent 50%),
+      var(--bg);
+    background-attachment:fixed;padding:26px;line-height:1.55;min-height:100vh}
+  .wrap{max-width:1240px;margin:0 auto}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+  /* header */
+  header{display:flex;align-items:center;gap:16px;margin-bottom:26px;flex-wrap:wrap}
+  .logo{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:30px;
+    background:linear-gradient(135deg,#ffd75e,#ff8a3d);box-shadow:0 10px 30px -8px #ff8a3d88}
+  header h1{font-size:25px;font-weight:800;letter-spacing:-.3px}
+  header .sub{color:var(--muted);font-size:14px}
+  .pill{margin-left:auto;background:var(--card);border:1px solid var(--line);padding:9px 16px;
+    border-radius:30px;font-size:13px;color:var(--muted);backdrop-filter:blur(12px)}
+  .pill b{color:var(--gold)}
+
+  .layout{display:grid;grid-template-columns:330px 1fr;gap:22px}
+  @media(max-width:920px){.layout{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;
+    margin-bottom:22px;backdrop-filter:blur(16px);box-shadow:0 18px 40px -22px #000a}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);
+    margin-bottom:18px;display:flex;align-items:center;gap:8px}
+  .card h2 .ic{font-size:16px}
+
+  /* inputs */
+  .field{margin-bottom:17px}
+  .field label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:7px}
+  .field label b{color:var(--text);font-size:15px}
+  input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--gold) var(--p,50%),#2a3656 var(--p,50%));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:#fff;border:3px solid var(--gold);cursor:pointer;box-shadow:0 2px 8px #0008}
+  input[type=number],select{width:100%;background:var(--card2);border:1px solid var(--line);
+    color:var(--text);padding:10px 12px;border-radius:11px;font-size:14px;font-family:inherit}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  details{margin-top:6px;border-top:1px solid var(--line);padding-top:14px}
+  summary{cursor:pointer;font-size:13px;color:var(--muted);user-select:none;font-weight:600}
+  .mini{font-size:11.5px;color:var(--muted);margin-top:5px}
+
+  /* verdict */
+  .verdict{border-radius:18px;padding:20px 22px;margin-bottom:22px;border:1px solid;position:relative;overflow:hidden}
+  .verdict::before{content:"";position:absolute;inset:0;opacity:.12;background:radial-gradient(400px 200px at 90% 0,currentColor,transparent)}
+  .verdict.go{background:linear-gradient(135deg,#0d2c22,#0e1530);border-color:#34d39955;color:var(--green)}
+  .verdict.no{background:linear-gradient(135deg,#341520,#0e1530);border-color:#fb718555;color:var(--red)}
+  .verdict .h{font-size:19px;font-weight:800;margin-bottom:5px}
+  .verdict .t{font-size:14px;color:var(--text);position:relative}
+
+  /* stat grid */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  @media(max-width:920px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(12px);position:relative;overflow:hidden}
+  .stat .ic{position:absolute;top:12px;right:12px;font-size:20px;opacity:.5}
+  .stat .k{font-size:12px;color:var(--muted)}
+  .stat .v{font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-.5px}
+  .stat .d{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:12px 12px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+  tbody tr:hover{background:#ffffff07}
+  .best{color:var(--green);font-weight:800}
+  .tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;margin-left:6px;font-weight:700}
+  .tag.win{background:#34d39922;color:var(--green)} .tag.lose{background:#fb718522;color:var(--red)}
+
+  /* charts */
+  .chartbox{position:relative}
+  svg{width:100%;display:block;overflow:visible}
+  .legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:14px;flex-wrap:wrap}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+  .axlbl{fill:var(--muted);font-size:10px}
+  .gridline{stroke:var(--line);stroke-width:1}
+  .foot{font-size:11.5px;color:var(--muted);margin-top:16px;line-height:1.8}
+  .barlbl{fill:var(--muted);font-size:9px;text-anchor:middle}
+
+  /* appliance simulator */
+  .appgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:11px}
+  .app{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:13px 10px;text-align:center;transition:.15s}
+  .app.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 8px 20px -12px #ffc83d88}
+  .app .ai{font-size:27px;line-height:1}
+  .app .an{font-size:12px;margin:6px 0 2px;min-height:28px;display:flex;align-items:center;justify-content:center;font-weight:500}
+  .app .aw{font-size:11px;color:var(--muted)}
+  .stepper{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:9px}
+  .stepper button{width:29px;height:29px;border-radius:9px;border:1px solid var(--line);background:var(--card);
+    color:var(--text);font-size:17px;cursor:pointer;display:grid;place-items:center;transition:.12s}
+  .stepper button:hover{border-color:var(--gold);color:var(--gold)}
+  .stepper .q{min-width:22px;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+  .meter{height:38px;border-radius:11px;background:var(--card2);overflow:hidden;display:flex;border:1px solid var(--line);position:relative}
+  .meter .fill{display:flex;align-items:center;padding:0 12px;font-size:12.5px;font-weight:800;white-space:nowrap;color:#06281c}
+  .meter .solarpart{background:linear-gradient(90deg,#fde68a,#facc15)}
+  .meter .gridpart{background:linear-gradient(90deg,#fb7185,#ef4444);color:#fff}
+  .capline{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;box-shadow:0 0 6px #fff}
+  .simstats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .qf{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:13px;margin-top:14px;line-height:1.9}
+  .qf b{color:var(--gold)}
+  .hrsrow{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:8px}
+  .hin{width:48px;padding:4px 5px;text-align:center;font-size:13px;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--text);font-family:inherit}
+  .hrsrow .hl{font-size:10px;color:var(--muted)}
+  .whenbtn{width:32px;height:29px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px;transition:.12s}
+  .whenbtn:hover{border-color:var(--gold)}
+  .esum{background:linear-gradient(135deg,#16264a,#1a2440);border:1px solid var(--line);border-radius:14px;padding:15px 18px;margin-top:18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .esum .lab{font-size:12px;color:var(--muted)} .esum .big{font-size:23px;font-weight:800;letter-spacing:-.5px}
+  .applybtn{margin-left:auto;background:linear-gradient(135deg,#ffd75e,#ff9d3d);color:#3a2400;border:none;
+    padding:11px 18px;border-radius:11px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;transition:.12s}
+  .applybtn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .esplit{display:flex;gap:10px;height:9px;border-radius:6px;overflow:hidden;margin-top:6px;min-width:160px}
+  .esplit .d{background:var(--peak)} .esplit .n{background:var(--off)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">☀️</div>
+    <div>
+      <h1>Solar + TOU Dashboard</h1>
+      <div class="sub">วิเคราะห์ค่าไฟ มิเตอร์ปกติ vs TOU + พฤติกรรมการใช้ไฟ + ประมาณการ 1 ปี</div>
+    </div>
+    <div class="pill">การไฟฟ้า <b id="pillProv">PEA</b> · โซลาร์ <b id="pillPv">5</b> kW</div>
+  </header>
+
+  <div class="layout">
+    <!-- ============ CONTROLS ============ -->
+    <div>
+      <div class="card">
+        <h2><span class="ic">⚙️</span> ค่าหลัก</h2>
+        <div class="field">
+          <label>ใช้ไฟต่อเดือน <b><span id="lblUse">720</span> หน่วย</b></label>
+          <input type="range" id="use" min="100" max="2000" step="10" value="720">
+        </div>
+        <div class="field">
+          <label>ขนาดโซลาร์ <b><span id="lblPv">5</span> kW</b></label>
+          <input type="range" id="pv" min="0" max="20" step="0.5" value="5">
+        </div>
+        <div class="field">
+          <label>ใช้ไฟกลางวัน (ช่วงแดด) <b><span id="lblDay">50</span>%</b></label>
+          <input type="range" id="day" min="0" max="100" step="5" value="50">
+          <div class="mini">ยิ่งใช้ไฟกลางวันมาก โซลาร์ยิ่งคุ้ม</div>
+        </div>
+        <div class="field">
+          <label>การไฟฟ้า</label>
+          <select id="prov">
+            <option value="PEA" selected>PEA (ต่างจังหวัด)</option>
+            <option value="MEA">MEA (กทม./ปริมณฑล)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>ค่าติดตั้งโซลาร์ (บาท)</label>
+          <input type="number" id="cost" value="150000" step="5000">
+          <div class="mini">≈ 30,000 ฿/kW (ใช้คำนวณจุดคืนทุน)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="ic">🔧</span> ค่าขั้นสูง</h2>
+        <div class="field">
+          <label>ผลผลิตโซลาร์ <b><span id="lblYield">4.0</span></b></label>
+          <input type="range" id="yield" min="2.5" max="5" step="0.1" value="4.0">
+          <div class="mini">kWh/kW/วัน · ≈ <span id="pvMonth">600</span> หน่วย/เดือน (เฉลี่ย)</div>
+        </div>
+        <div class="field"><label>ค่า Ft (บาท/หน่วย)</label><input type="number" id="ft" value="0.1623" step="0.0001">
+          <div class="mini">งวด พ.ค.–ส.ค. 2569 = 0.1623 ฿ (16.23 สต.)</div></div>
+        <details>
+          <summary>อัตราค่าไฟ — กดเพื่อแก้</summary>
+          <div style="margin-top:14px">
+            <div class="field"><label>ปกติ ขั้น 1 (0–150)</label><input type="number" id="t1" value="3.2484" step="0.0001"></div>
+            <div class="field"><label>ปกติ ขั้น 2 (151–400)</label><input type="number" id="t2" value="4.2218" step="0.0001"></div>
+            <div class="field"><label>ปกติ ขั้น 3 (401+)</label><input type="number" id="t3" value="4.4217" step="0.0001"></div>
+            <div class="row2">
+              <div class="field"><label>TOU Peak</label><input type="number" id="pk" value="5.7982" step="0.0001"></div>
+              <div class="field"><label>TOU Off-Peak</label><input type="number" id="of" value="2.6369" step="0.0001"></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label>บริการ ปกติ</label><input type="number" id="svN" value="38.22" step="0.01"></div>
+              <div class="field"><label>บริการ TOU</label><input type="number" id="svT" value="38.22" step="0.01"></div>
+            </div>
+            <div class="field"><label>ราคาขายไฟคืน</label><input type="number" id="exp" value="2.20" step="0.01">
+              <div class="mini">ไม่มีสัญญาขายไฟ ใส่ 0</div></div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- ============ RESULTS ============ -->
+    <div>
+      <div id="verdict" class="verdict go"></div>
+
+      <div class="stats">
+        <div class="stat"><span class="ic">💰</span><div class="k">ประหยัด/ปี (โซลาร์+มิเตอร์ดีสุด)</div><div class="v num" id="sYear" style="color:var(--green)">–</div><div class="d">เทียบบิลปัจจุบัน</div></div>
+        <div class="stat"><span class="ic">⏳</span><div class="k">จุดคืนทุน</div><div class="v num" id="sPay" style="color:var(--gold)">–</div><div class="d">ปี</div></div>
+        <div class="stat"><span class="ic">🔋</span><div class="k">โซลาร์ใช้เอง</div><div class="v num" id="sSelf">–</div><div class="d">% ของไฟที่ผลิต</div></div>
+        <div class="stat"><span class="ic">⚖️</span><div class="k">TOU vs ปกติ (มีโซลาร์)</div><div class="v num" id="sDiff">–</div><div class="d" id="sDiffD">บาท/ปี</div></div>
+      </div>
+
+      <!-- 24h profile -->
+      <div class="card">
+        <h2><span class="ic">🕐</span> พฤติกรรมการใช้ไฟ 24 ชั่วโมง (วันธรรมดา)</h2>
+        <div class="chartbox"><svg id="chart24" viewBox="0 0 760 280"></svg></div>
+        <div class="legend">
+          <span><span class="dot" style="background:#3b4a6b"></span>ใช้ไฟ (Off-Peak)</span>
+          <span><span class="dot" style="background:var(--peak)"></span>ใช้ไฟ (Peak 9:00–22:00)</span>
+          <span><span class="dot" style="background:var(--gold)"></span>โซลาร์ผลิต</span>
+          <span><span class="dot" style="background:var(--green)"></span>ไฟส่วนเกิน (ขายคืน)</span>
+        </div>
+      </div>
+
+      <!-- appliance simulator -->
+      <div class="card">
+        <h2><span class="ic">🔌</span> จำลองอุปกรณ์ไฟฟ้า — กลางวันเปิดได้กี่ตัว?</h2>
+        <div class="mini" style="margin-bottom:12px">ปรับจำนวน (+/−), ชั่วโมง/วัน และช่วงเวลา (☀️กลางวัน · 🌙กลางคืน · 🌗ทั้งวัน) ของแต่ละอุปกรณ์</div>
+        <div class="appgrid" id="appgrid"></div>
+
+        <div class="esum">
+          <div>
+            <div class="lab">รวมพลังงานที่ใช้จริงจากอุปกรณ์</div>
+            <div class="big num"><span id="eTotal">0</span> หน่วย/เดือน</div>
+            <div class="esplit"><div class="d" id="eSplitD" style="width:50%"></div><div class="n" id="eSplitN" style="width:50%"></div></div>
+            <div class="lab" style="margin-top:5px">☀️ กลางวัน <b id="eDay" style="color:var(--peak)">0</b> · 🌙 กลางคืน <b id="eNight" style="color:var(--off)">0</b> หน่วย (<b id="eDayPct">0</b>% กลางวัน)</div>
+          </div>
+          <button class="applybtn" id="applyBtn">📥 ใช้ตัวเลขนี้<br>กับเครื่องคำนวณ</button>
+        </div>
+
+        <div style="margin-top:20px">
+          <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:7px">
+            <span>กำลังไฟที่เปิดพร้อมกันตอนนี้ <b id="loadKw" style="color:var(--text)">0</b> kW</span>
+            <span>กำลังโซลาร์ (เที่ยงวัน) <b id="solKw" style="color:var(--gold)">5.0</b> kW</span>
+          </div>
+          <div class="meter" id="meter">
+            <div class="fill solarpart" id="mSolar" style="width:0%"></div>
+            <div class="fill gridpart" id="mGrid" style="width:0%"></div>
+            <div class="capline" id="capline" style="left:100%"></div>
+          </div>
+        </div>
+
+        <div class="simstats">
+          <div class="stat"><span class="ic">☀️</span><div class="k">กลางวัน (มีโซลาร์)</div>
+            <div class="v" id="dayMsg" style="font-size:15px;line-height:1.4">–</div></div>
+          <div class="stat"><span class="ic">🌙</span><div class="k">กลางคืน (ไม่มีโซลาร์)</div>
+            <div class="v" id="nightMsg" style="font-size:15px;line-height:1.4">–</div></div>
+        </div>
+
+        <div class="qf" id="quickfacts"></div>
+      </div>
+
+      <!-- comparison table -->
+      <div class="card">
+        <h2><span class="ic">📊</span> เปรียบเทียบค่าไฟ (บาท/เดือน · รวม VAT 7%)</h2>
+        <table>
+          <thead><tr><th>สถานการณ์</th><th>มิเตอร์ปกติ</th><th>มิเตอร์ TOU</th><th>ถูกกว่า</th></tr></thead>
+          <tbody>
+            <tr><td><b>ก่อนติดโซลาร์</b></td><td class="num" id="b_nN">–</td><td class="num" id="b_nT">–</td><td id="b_nW">–</td></tr>
+            <tr><td><b>หลังติดโซลาร์</b></td><td class="num" id="b_sN">–</td><td class="num" id="b_sT">–</td><td id="b_sW">–</td></tr>
+            <tr style="border-top:2px solid var(--line)"><td>โซลาร์ช่วยประหยัด</td><td class="num best" id="sav_N">–</td><td class="num best" id="sav_T">–</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 12 month -->
+      <div class="card">
+        <h2><span class="ic">📅</span> ประมาณการค่าไฟตลอด 1 ปี (หลังติดโซลาร์)</h2>
+        <div class="chartbox"><svg id="chart12" viewBox="0 0 760 300"></svg></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--blue)"></span>มิเตอร์ปกติ + โซลาร์</span>
+          <span><span class="dot" style="background:var(--gold)"></span>มิเตอร์ TOU + โซลาร์</span>
+          <span><span class="dot" style="background:#3b4a6b"></span>ไม่มีโซลาร์ (ปัจจุบัน)</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px">
+          <div class="stat"><div class="k">รวมทั้งปี · ปกติ+โซลาร์</div><div class="v num" id="y_N" style="font-size:20px">–</div></div>
+          <div class="stat"><div class="k">รวมทั้งปี · TOU+โซลาร์</div><div class="v num" id="y_T" style="font-size:20px;color:var(--gold)">–</div></div>
+          <div class="stat"><div class="k">รวมทั้งปี · ไม่มีโซลาร์</div><div class="v num" id="y_B" style="font-size:20px;color:var(--muted)">–</div></div>
+        </div>
+        <div class="mini" style="margin-top:10px">* คิดผลผลิตโซลาร์ตามฤดูกาล (หน้าร้อน มี.ค.–เม.ย. ผลิตสูง / หน้าฝน มิ.ย.–ก.ย. ผลิตต่ำ) และค่าแอร์หน้าร้อนเพิ่มขึ้น</div>
+      </div>
+
+      <!-- detail -->
+      <div class="card">
+        <h2><span class="ic">🧾</span> รายละเอียดหน่วยไฟ/เดือน (หลังติดโซลาร์)</h2>
+        <table><tbody id="detail"></tbody></table>
+        <div class="foot" id="note"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const ids=['use','pv','day','prov','yield','ft','t1','t2','t3','pk','of','svN','svT','exp','cost'];
+const baht=n=>Math.round(n).toLocaleString('th-TH');
+const unit=n=>n.toLocaleString('th-TH',{maximumFractionDigits:0});
+const MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+// seasonal factors (avg ≈ 1.0)
+const SOLAR_F=[1.05,1.10,1.13,1.09,0.98,0.89,0.87,0.90,0.93,0.97,1.01,1.04];
+const USE_F  =[0.94,0.96,1.06,1.13,1.10,1.02,1.00,1.00,0.98,0.96,0.93,0.92];
+
+// base 24h residential load shape (weights)
+const LOAD=[ .9,.7,.6,.55,.55,.7, 1.1,1.4,1.2,1.0,1.0,1.1, 1.2,1.1,1.0,1.0,1.2,1.6, 2.2,2.4,2.1,1.7,1.3,1.05];
+// solar bell 6:00–18:00
+const SUN =[0,0,0,0,0,0, .12,.4,.72,.95,1.05,1.12, 1.15,1.1,.95,.72,.45,.15, 0,0,0,0,0,0];
+
+function getRates(){
+  return {ft:+$('ft').value,t1:+$('t1').value,t2:+$('t2').value,t3:+$('t3').value,
+    pk:+$('pk').value,of:+$('of').value,svN:+$('svN').value,svT:+$('svT').value,exp:+$('exp').value};
+}
+function tiered(u,r){let b=Math.min(u,150)*r.t1; if(u>150)b+=Math.min(u-150,250)*r.t2; if(u>400)b+=(u-400)*r.t3; return b;}
+const VAT=1.07;
+function normalBill(u,r){return (tiered(u,r)+r.ft*u+r.svN)*VAT;}
+function touBill(gP,gO,r){return (r.pk*gP+r.of*gO+r.ft*(gP+gO)+r.svT)*VAT;}
+const pos=x=>x<0?0:x;
+
+// compute one month
+function month(use,pvProd,dayPct,r){
+  const day=use*dayPct, night=use*(1-dayPct);
+  const wdDay=day*5/7, weDay=day*2/7;
+  // before solar
+  const nN=normalBill(use,r), nT=touBill(wdDay, night+weDay, r);
+  // after solar
+  const selfUsed=Math.min(pvProd,day), exported=pos(pvProd-day);
+  const selfWd=selfUsed*5/7, selfWe=selfUsed*2/7;
+  const gPeak=pos(wdDay-selfWd), gWe=pos(weDay-selfWe);
+  const gNorm=pos(use-selfUsed), credit=exported*r.exp*VAT;
+  const gOff=night+gWe;
+  const sN=normalBill(gNorm,r)-credit, sT=touBill(gPeak,gOff,r)-credit;
+  return {nN,nT,sN,sT,selfUsed,exported,gPeak,gOff,day,night,gNorm,pvProd};
+}
+
+function calc(){
+  const use=+$('use').value, pv=+$('pv').value, dayPct=+$('day').value/100, yld=+$('yield').value, cost=+$('cost').value;
+  const r=getRates();
+  // slider fill + labels
+  [['use',100,2000],['pv',0,20],['day',0,100],['yield',2.5,5]].forEach(([id,a,b])=>{
+    $(id).style.setProperty('--p',((+$(id).value-a)/(b-a)*100)+'%');});
+  $('lblUse').textContent=use; $('lblPv').textContent=pv; $('lblDay').textContent=Math.round(dayPct*100);
+  $('lblYield').textContent=yld.toFixed(1); $('pillPv').textContent=pv; $('pillProv').textContent=$('prov').value;
+  const pvMonth=pv*yld*30; $('pvMonth').textContent=Math.round(pvMonth);
+
+  const m=month(use,pvMonth,dayPct,r);
+
+  // ---- table
+  const tag=(a,b)=> a<b?`ปกติ <span class="tag win">−${baht(b-a)}฿</span>`:`TOU <span class="tag win">−${baht(a-b)}฿</span>`;
+  $('b_nN').textContent=baht(m.nN); $('b_nT').textContent=baht(m.nT);
+  $('b_nN').className='num'+(m.nN<=m.nT?' best':''); $('b_nT').className='num'+(m.nT<m.nN?' best':''); $('b_nW').innerHTML=tag(m.nN,m.nT);
+  $('b_sN').textContent=baht(m.sN); $('b_sT').textContent=baht(m.sT);
+  $('b_sN').className='num'+(m.sN<=m.sT?' best':''); $('b_sT').className='num'+(m.sT<m.sN?' best':''); $('b_sW').innerHTML=tag(m.sN,m.sT);
+  $('sav_N').textContent='−'+baht(m.nN-m.sN); $('sav_T').textContent='−'+baht(m.nT-m.sT);
+
+  // ---- 12 month projection
+  let yB=0,yN=0,yT=0; const arr=[];
+  for(let i=0;i<12;i++){
+    const mu=use*USE_F[i], mp=pv*yld*30*SOLAR_F[i];
+    const mm=month(mu,mp,dayPct,r);
+    const base=mm.nN; // no solar baseline = normal meter no solar
+    yB+=base; yN+=mm.sN; yT+=mm.sT;
+    arr.push({base, sN:mm.sN, sT:mm.sT});
+  }
+  $('y_B').textContent=baht(yB)+' ฿'; $('y_N').textContent=baht(yN)+' ฿'; $('y_T').textContent=baht(yT)+' ฿';
+
+  const bestYear=Math.min(yN,yT);
+  const annualSave=yB-bestYear;
+  $('sYear').textContent=baht(annualSave)+' ฿';
+  $('sPay').textContent= annualSave>0?(cost/annualSave).toFixed(1):'—';
+  $('sSelf').textContent= pvMonth>0?Math.round(m.selfUsed/pvMonth*100)+'%':'0%';
+  const diffY=(yN-yT);
+  $('sDiff').textContent=(diffY>=0?'+':'−')+baht(Math.abs(diffY))+' ฿';
+  $('sDiff').style.color=diffY>=0?'var(--green)':'var(--red)';
+  $('sDiffD').textContent=diffY>=0?'TOU ถูกกว่า/ปี':'TOU แพงกว่า/ปี';
+
+  // ---- verdict
+  const v=$('verdict'), best=diffY>=0?'TOU':'ปกติ';
+  if(diffY>=0){
+    v.className='verdict go';
+    v.innerHTML=`<div class="h">✅ แนะนำติดมิเตอร์ TOU</div><div class="t">หลังติดโซลาร์ ${pv}kW · มิเตอร์ TOU ถูกกว่ามิเตอร์ปกติ <b>${baht(diffY)} บาท/ปี</b> เพราะโซลาร์หักไฟช่วง Peak ที่แพง และไฟกลางคืนจ่ายแค่ ${r.of.toFixed(2)} ฿/หน่วย · คืนทุนใน <b>${(cost/annualSave).toFixed(1)} ปี</b></div>`;
+  }else{
+    v.className='verdict no';
+    v.innerHTML=`<div class="h">⚠️ มิเตอร์ปกติคุ้มกว่า</div><div class="t">TOU แพงกว่า <b>${baht(-diffY)} บาท/ปี</b> เพราะไฟ Peak ช่วงหัวค่ำ (16:00–22:00 ที่โซลาร์หมดแล้ว) ยังเยอะ · ลองเพิ่ม % ใช้ไฟกลางวัน หรือย้ายเครื่องใช้ไฟไปกลางคืน/เสาร์อาทิตย์</div>`;
+  }
+
+  // ---- detail
+  const rows=[['ใช้ไฟทั้งหมด',m.day+m.night,''],['— กลางวัน',m.day,''],['— กลางคืน',m.night,''],
+    ['โซลาร์ผลิต',pvMonth,'var(--gold)'],['โซลาร์ใช้เอง (ลดบิล)',m.selfUsed,'var(--green)'],
+    ['ขายไฟคืน',m.exported,'var(--blue)'],['ซื้อไฟ Peak (จ–ศ กลางวัน)',m.gPeak,'var(--peak)'],
+    ['ซื้อไฟ Off-Peak (กลางคืน+ส-อา)',m.gOff,'var(--off)']];
+  $('detail').innerHTML=rows.map(([k,vv,c])=>`<tr><td style="${c?`color:${c}`:''}">${k}</td><td class="num" style="${c?`color:${c}`:''}">${unit(vv)} หน่วย</td></tr>`).join('');
+  $('note').innerHTML=`* ไทยไม่มี Net Metering — โซลาร์ลดบิลเฉพาะส่วนใช้เองกลางวัน · ส่วนเกินขายคืน ${r.exp.toFixed(2)} ฿/หน่วย<br>* สมมติ วันธรรมดา 5/7 ของเดือน · อัตรา ${$('prov').value} (ปรับได้) · Ft & เรตจริงปรับทุก 4 เดือน ตรวจบิลล่าสุดแล้วแก้ให้ตรง`;
+
+  drawChart24(use,pvMonth,dayPct);
+  drawChart12(arr);
+}
+
+/* ============ 24H CHART (SVG) ============ */
+function drawChart24(use,pvMonth,dayPct){
+  const W=760,H=280,pl=40,pr=10,pt=14,pb=28, cw=W-pl-pr, ch=H-pt-pb;
+  // scale base shapes to user's day/night split (day=hours 6-17 sun window? use 9-16 as solar)
+  const dayHours=[...Array(24).keys()].filter(h=>h>=6&&h<=17); // daylight load attributed to "day"
+  // normalize LOAD to monthly use with day/night proportion
+  let dSum=0,nSum=0; LOAD.forEach((w,h)=>{ if(h>=6&&h<=17) dSum+=w; else nSum+=w; });
+  const dayDaily=use*dayPct/30, nightDaily=use*(1-dayPct)/30;
+  const cons=LOAD.map((w,h)=> (h>=6&&h<=17)? w/dSum*dayDaily : w/nSum*nightDaily);
+  // solar daily shape
+  let sSum=SUN.reduce((a,b)=>a+b,0); const sDaily=pvMonth/30;
+  const sol=SUN.map(w=> w/sSum*sDaily);
+  const maxV=Math.max(...cons,...sol)*1.15;
+  const x=h=>pl+ (h+.5)/24*cw, y=v=>pt+ch-(v/maxV*ch);
+  const bw=cw/24*0.62;
+  let s=`<defs>
+    <linearGradient id="gSol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd75e" stop-opacity=".55"/><stop offset="1" stop-color="#ffd75e" stop-opacity="0"/></linearGradient>
+  </defs>`;
+  // peak shading 9-22
+  s+=`<rect x="${pl+9/24*cw}" y="${pt}" width="${(22-9)/24*cw}" height="${ch}" fill="#f59e0b" opacity=".06"/>`;
+  s+=`<text x="${pl+15.5/24*cw}" y="${pt+12}" class="axlbl" text-anchor="middle" fill="#f59e0b">ช่วง Peak</text>`;
+  // gridlines + y labels
+  for(let i=0;i<=4;i++){const gv=maxV*i/4; s+=`<line class="gridline" x1="${pl}" y1="${y(gv)}" x2="${W-pr}" y2="${y(gv)}"/><text class="axlbl" x="${pl-6}" y="${y(gv)+3}" text-anchor="end">${gv.toFixed(1)}</text>`;}
+  // consumption bars (peak colored)
+  cons.forEach((v,h)=>{ const isPk=(h>=9&&h<22); s+=`<rect x="${x(h)-bw/2}" y="${y(v)}" width="${bw}" height="${pt+ch-y(v)}" rx="2" fill="${isPk?'#f59e0b':'#3b4a6b'}"><title>${h}:00 ใช้ ${v.toFixed(2)} หน่วย</title></rect>`; });
+  // export overlay (where solar>cons) green bar on top of bars region
+  cons.forEach((v,h)=>{ const ex=sol[h]-v; if(ex>0){ s+=`<rect x="${x(h)-bw/2}" y="${y(sol[h])}" width="${bw}" height="${y(v)-y(sol[h])}" rx="2" fill="#34d399" opacity=".5"><title>${h}:00 ส่วนเกิน ${ex.toFixed(2)} หน่วย</title></rect>`; } });
+  // solar area+line
+  let area=`M ${x(0)} ${y(0)}`, line='';
+  sol.forEach((v,h)=>{ area+=` L ${x(h)} ${y(v)}`; line+=(h?'L':'M')+` ${x(h)} ${y(v)} `; });
+  area+=` L ${x(23)} ${y(0)} Z`;
+  s+=`<path d="${area}" fill="url(#gSol)"/><path d="${line}" fill="none" stroke="#ffc83d" stroke-width="2.5"/>`;
+  // x labels
+  [0,3,6,9,12,15,18,21,23].forEach(h=>{ s+=`<text class="axlbl" x="${x(h)}" y="${H-8}" text-anchor="middle">${h}:00</text>`; });
+  $('chart24').innerHTML=s;
+}
+
+/* ============ 12 MONTH CHART (SVG grouped bars) ============ */
+function drawChart12(arr){
+  const W=760,H=300,pl=46,pr=10,pt=14,pb=40, cw=W-pl-pr, ch=H-pt-pb;
+  const maxV=Math.max(...arr.map(a=>Math.max(a.base,a.sN,a.sT)))*1.12;
+  const gw=cw/12, bw=gw*0.24;
+  const y=v=>pt+ch-(v/maxV*ch);
+  let s='';
+  for(let i=0;i<=4;i++){const gv=maxV*i/4; s+=`<line class="gridline" x1="${pl}" y1="${y(gv)}" x2="${W-pr}" y2="${y(gv)}"/><text class="axlbl" x="${pl-6}" y="${y(gv)+3}" text-anchor="end">${(gv/1000).toFixed(1)}k</text>`;}
+  arr.forEach((a,i)=>{
+    const cx=pl+gw*i+gw/2;
+    const bars=[['#3b4a6b',a.base,'ไม่มีโซลาร์'],['#60a5fa',a.sN,'ปกติ+โซลาร์'],['#ffc83d',a.sT,'TOU+โซลาร์']];
+    bars.forEach((b,j)=>{ const bx=cx+(j-1)*bw-bw/2;
+      s+=`<rect x="${bx}" y="${y(b[1])}" width="${bw-1.5}" height="${pt+ch-y(b[1])}" rx="2.5" fill="${b[0]}"><title>${MONTHS[i]} ${b[2]}: ${baht(b[1])} ฿</title></rect>`; });
+    s+=`<text class="barlbl" x="${cx}" y="${H-22}">${MONTHS[i]}</text>`;
+  });
+  $('chart12').innerHTML=s;
+}
+
+/* ============ APPLIANCE SIMULATOR ============ */
+// h=ชม./วัน, t=ช่วงเวลา (d=กลางวัน, n=กลางคืน, b=ทั้งวัน)
+const APPLIANCES=[
+  {id:'light', icon:'💡', name:'หลอดไฟ LED', w:12,   q:6, h:5,  t:'n'},
+  {id:'fridge',icon:'🧊', name:'ตู้เย็น',      w:130,  q:1, h:24, t:'b'},
+  {id:'fan',   icon:'🌀', name:'พัดลม',        w:55,   q:2, h:8,  t:'b'},
+  {id:'tv',    icon:'📺', name:'ทีวี',         w:90,   q:1, h:5,  t:'n'},
+  {id:'ac',    icon:'❄️', name:'แอร์ 12000BTU', w:1100, q:1, h:8,  t:'n'},
+  {id:'pump',  icon:'🚰', name:'ปั๊มน้ำ',       w:400,  q:0, h:1,  t:'b'},
+  {id:'pc',    icon:'🖥️', name:'คอมพิวเตอร์',   w:200,  q:0, h:6,  t:'d'},
+  {id:'wash',  icon:'🧺', name:'เครื่องซักผ้า', w:500,  q:0, h:1,  t:'d'},
+  {id:'rice',  icon:'🍚', name:'หม้อหุงข้าว',   w:700,  q:0, h:1,  t:'b'},
+  {id:'micro', icon:'🍱', name:'ไมโครเวฟ',      w:1000, q:0, h:0.5,t:'b'},
+  {id:'iron',  icon:'👔', name:'เตารีด',        w:1200, q:0, h:0.5,t:'d'},
+  {id:'heater',icon:'🚿', name:'น้ำอุ่น',       w:3500, q:0, h:1,  t:'n'},
+];
+const qty={},hrs={},when={};
+APPLIANCES.forEach(a=>{qty[a.id]=a.q;hrs[a.id]=a.h;when[a.id]=a.t;});
+const WICON={d:'☀️',n:'🌙',b:'🌗'}, WNEXT={d:'n',n:'b',b:'d'}, WTXT={d:'กลางวัน',n:'กลางคืน',b:'ทั้งวัน'};
+
+function renderApps(){
+  $('appgrid').innerHTML=APPLIANCES.map(a=>`
+    <div class="app ${qty[a.id]>0?'on':''}" data-id="${a.id}">
+      <div class="ai">${a.icon}</div>
+      <div class="an">${a.name}</div>
+      <div class="aw">${a.w} W/ตัว</div>
+      <div class="stepper">
+        <button data-act="dec" data-id="${a.id}">−</button>
+        <span class="q">${qty[a.id]}</span>
+        <button data-act="inc" data-id="${a.id}">+</button>
+      </div>
+      <div class="hrsrow">
+        <input type="number" class="hin" data-id="${a.id}" value="${hrs[a.id]}" min="0" max="24" step="0.5">
+        <span class="hl">ชม./วัน</span>
+        <button class="whenbtn" data-when="${a.id}" title="ใช้ช่วง: ${WTXT[when[a.id]]}">${WICON[when[a.id]]}</button>
+      </div>
+    </div>`).join('');
+}
+$('appgrid').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.act){const id=b.dataset.id; qty[id]=Math.max(0,qty[id]+(b.dataset.act==='inc'?1:-1));}
+  else if(b.dataset.when){const id=b.dataset.when; when[id]=WNEXT[when[id]];}
+  renderApps(); updateSim();
+});
+$('appgrid').addEventListener('input',e=>{
+  const i=e.target.closest('.hin'); if(!i)return;
+  hrs[i.dataset.id]=Math.min(24,Math.max(0,+i.value||0)); updateSim();
+});
+
+// energy from appliances (kWh/month + day/night split)
+function applianceEnergy(){
+  let total=0,dayE=0,nightE=0;
+  APPLIANCES.forEach(a=>{
+    const d=qty[a.id]*a.w*hrs[a.id]/1000;       // kWh/day
+    total+=d;
+    if(when[a.id]==='d') dayE+=d;
+    else if(when[a.id]==='n') nightE+=d;
+    else {dayE+=d*0.46; nightE+=d*0.54;}          // 'ทั้งวัน' แบ่งตามชั่วโมงกลางวัน/คืน
+  });
+  return {month:total*30, dayM:dayE*30, nightM:nightE*30};
+}
+$('applyBtn').addEventListener('click',()=>{
+  const e=applianceEnergy(); if(e.month<10)return;
+  $('use').value=Math.round(e.month);
+  $('day').value=Math.round(e.dayM/e.month*100/5)*5;   // snap to step 5
+  calc(); updateSim();
+  $('applyBtn').innerHTML='✅ ใส่ค่าแล้ว!'; setTimeout(()=>$('applyBtn').innerHTML='📥 ใช้ตัวเลขนี้<br>กับเครื่องคำนวณ',1500);
+});
+
+function updateSim(){
+  const pv=+$('pv').value, r=getRates();
+  const solW=pv*1000;                                   // peak solar at noon
+  let loadW=0; APPLIANCES.forEach(a=>loadW+=qty[a.id]*a.w);
+  const loadKw=loadW/1000;
+  $('loadKw').textContent=loadKw.toFixed(2);
+  $('solKw').textContent=pv.toFixed(1);
+
+  // meter: scale so the larger of (load, solar) ≈ full width
+  const scale=Math.max(loadW,solW,1);
+  const solUsed=Math.min(loadW,solW), gridUsed=Math.max(loadW-solW,0);
+  $('mSolar').style.width=(solUsed/scale*100)+'%';
+  $('mGrid').style.width=(gridUsed/scale*100)+'%';
+  $('mSolar').textContent= solUsed>0?(solUsed/1000).toFixed(1)+' kW โซลาร์':'';
+  $('mGrid').textContent= gridUsed>0?'+'+(gridUsed/1000).toFixed(1)+' kW กริด':'';
+  $('capline').style.left=Math.min(solW/scale*100,100)+'%';
+
+  // daytime status
+  const offRate=r.of+r.ft, pkRate=r.pk+r.ft;            // baht/unit incl Ft (excl VAT)
+  if(loadW<=solW){
+    $('dayMsg').innerHTML=`<span style="color:var(--green)">✅ โซลาร์จ่ายไหวทั้งหมด ฟรี!</span><br><span style="font-size:12px;color:var(--muted)">เหลือกำลังอีก ${((solW-loadW)/1000).toFixed(1)} kW</span>`;
+  }else{
+    const over=(gridUsed/1000), cost=over*pkRate*VAT;
+    $('dayMsg').innerHTML=`<span style="color:var(--red)">⚡ เกินกำลังโซลาร์</span><br><span style="font-size:12px;color:var(--muted)">ดึงกริด ${over.toFixed(1)} kW · ช่วง Peak = ${cost.toFixed(1)} ฿/ชม.</span>`;
+  }
+  // night status (no solar → all grid, off-peak rate)
+  const nightCost=loadKw*offRate*VAT;
+  $('nightMsg').innerHTML=`<span style="color:var(--off)">🔌 ดึงจากกริดทั้งหมด ${loadKw.toFixed(2)} kW</span><br><span style="font-size:12px;color:var(--muted)">Off-Peak = <b style="color:var(--text)">${nightCost.toFixed(2)} ฿/ชม.</b></span>`;
+
+  // energy summary
+  const e=applianceEnergy();
+  $('eTotal').textContent=Math.round(e.month).toLocaleString('th-TH');
+  $('eDay').textContent=Math.round(e.dayM).toLocaleString('th-TH');
+  $('eNight').textContent=Math.round(e.nightM).toLocaleString('th-TH');
+  const dp=e.month>0?Math.round(e.dayM/e.month*100):0;
+  $('eDayPct').textContent=dp;
+  $('eSplitD').style.width=dp+'%'; $('eSplitN').style.width=(100-dp)+'%';
+
+  // quick facts: how many of each on pure solar
+  const fac=id=>{const a=APPLIANCES.find(x=>x.id===id);return Math.floor(solW/a.w);};
+  $('quickfacts').innerHTML=
+    `☀️ <b>โซลาร์ ${pv} kW</b> ตอนกลางวัน เปิดพร้อมกันได้สูงสุด (ฟรี ไม่ดึงกริด):<br>`+
+    `❄️ แอร์ ~<b>${fac('ac')}</b> เครื่อง &nbsp;·&nbsp; 🌀 พัดลม ~<b>${fac('fan')}</b> ตัว &nbsp;·&nbsp; 📺 ทีวี ~<b>${fac('tv')}</b> เครื่อง &nbsp;·&nbsp; 🧊 ตู้เย็น ~<b>${fac('fridge')}</b> ตู้<br>`+
+    `💡 ตัวอย่างชุดที่เปิดได้สบาย: แอร์ ${Math.max(fac('ac')-1,1)} + ตู้เย็น 1 + ทีวี 1 + พัดลม 3 + ไฟ LED 6<br>`+
+    `<span style="color:var(--muted);font-size:12px">🌙 กลางคืน: เปิดได้ตามขนาดมิเตอร์ (15(45)A ≈ 10kW) แต่จ่ายเงินทุกหน่วย — Off-Peak ${offRate.toFixed(2)} ฿ ถูกกว่า Peak ${pkRate.toFixed(2)} ฿ มาก</span>`;
+}
+
+ids.forEach(id=>{ $(id).addEventListener('input',()=>{calc();updateSim();}); $(id).addEventListener('change',()=>{calc();updateSim();}); });
+renderApps(); calc(); updateSim();
+</script>
+</body>
+</html>
