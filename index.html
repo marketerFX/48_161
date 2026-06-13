@@ -3,32 +3,169 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Solar + TOU Dashboard | เครื่องคำนวณค่าไฟโซลาร์</title>
+<title>Solar Tools | เครื่องมือโซลาร์เซลล์</title>
+<meta name="theme-color" content="#0a0f1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; }
-  body { background: #0b1220; }
-  iframe {
-    display: block;
-    border: 0;
-    width: 100%;
-    height: 100vh;
+  :root{
+    --bg:#0a0f1f; --bar:#0e1530; --card:#1a2440; --line:rgba(120,140,180,.22);
+    --text:#eef3fb; --muted:#94a4c4; --gold:#ffc83d; --gold2:#ff9d3d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Noto Sans Thai",-apple-system,sans-serif;background:var(--bg);color:var(--text);
+    display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+  /* ===== แถบเมนูด้านบน ===== */
+  .nav{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--bar);
+    border-bottom:1px solid var(--line);flex-wrap:wrap;position:relative;z-index:50}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;letter-spacing:-.2px}
+  .brand .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:19px;
+    background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 6px 18px -6px #ff8a3d99}
+
+  .menu{display:flex;align-items:center;gap:8px;margin-left:8px;flex-wrap:wrap}
+  .mitem{position:relative}
+  .mlink{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);
+    color:var(--text);font-family:inherit;font-size:14px;font-weight:600;padding:9px 15px;border-radius:11px;
+    cursor:pointer;text-decoration:none;white-space:nowrap;transition:border-color .15s,background .15s,color .15s}
+  .mlink:hover{border-color:var(--gold);color:var(--gold)}
+  .mlink.active{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#3a2400;border-color:transparent}
+  .mlink .caret{font-size:10px;opacity:.7}
+
+  /* ===== เมนูย่อย (dropdown) ===== */
+  .submenu{position:absolute;top:calc(100% + 8px);left:0;min-width:240px;background:var(--bar);
+    border:1px solid var(--line);border-radius:14px;padding:7px;box-shadow:0 22px 50px -18px #000d;
+    display:none;flex-direction:column;gap:3px;z-index:60}
+  .mitem.open .submenu{display:flex}
+  .sublink{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:10px;color:var(--text);
+    text-decoration:none;font-size:14px;cursor:pointer;background:none;border:0;font-family:inherit;text-align:left;width:100%}
+  .sublink:hover{background:var(--card);color:var(--gold)}
+  .sublink.active{background:var(--card);color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+  .sublink .si{font-size:18px;flex:none}
+  .sublink .st{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .sublink .st small{color:var(--muted);font-size:11.5px;font-weight:400}
+  .sublink.active .st small{color:var(--muted)}
+
+  .spacer{margin-left:auto}
+  .ext{color:var(--muted);font-size:12.5px;text-decoration:none;border:1px solid var(--line);
+    padding:8px 13px;border-radius:10px;white-space:nowrap}
+  .ext:hover{border-color:var(--gold);color:var(--gold)}
+
+  /* ===== กรอบแสดงหน้าเพจ ===== */
+  .stage{flex:1;min-height:0;position:relative;z-index:1}
+  iframe{display:block;border:0;width:100%;height:100%;background:var(--bg)}
+
+  @media(max-width:640px){
+    .nav{gap:9px;padding:9px 12px}
+    .brand .sub{display:none}
+    .mlink{font-size:13px;padding:8px 12px}
+    .spacer{display:none}
   }
 </style>
 </head>
 <body>
-  <!-- ดึงหน้าเพจจากโฟลเดอร์ Sollar cell มาแสดงผลแบบเต็มจอ -->
-  <iframe
-    src="Sollar%20cell/Index_SolarCell.html"
-    title="Solar + TOU Dashboard"
-    allowfullscreen></iframe>
+  <nav class="nav">
+    <div class="brand">
+      <span class="logo">☀️</span>
+      <span>Solar Tools</span>
+    </div>
+
+    <div class="menu" id="menu">
+      <!-- เมนูหลัก 1: เครื่องคำนวณค่าไฟ -->
+      <div class="mitem">
+        <a class="mlink active" href="#calc" data-target="calc">💡 คำนวณค่าไฟโซลาร์</a>
+      </div>
+
+      <!-- เมนูหลัก 2: บันทึกมิเตอร์ (มีเมนูย่อย) -->
+      <div class="mitem" id="meterItem">
+        <button type="button" class="mlink" id="meterToggle" aria-haspopup="true" aria-expanded="false">
+          📋 บันทึกมิเตอร์ <span class="caret">▾</span>
+        </button>
+        <div class="submenu" role="menu" aria-label="เมนูย่อยบันทึกมิเตอร์">
+          <a class="sublink" href="#meter" data-target="meter" role="menuitem">
+            <span class="si">📝</span>
+            <span class="st">แอปบันทึกค่ามิเตอร์<small>จดเลขมิเตอร์เทียบ FusionSolar</small></span>
+          </a>
+          <a class="sublink" href="#meter-analysis" data-target="meter-analysis" role="menuitem">
+            <span class="si">📈</span>
+            <span class="st">วิเคราะห์กราฟมิเตอร์<small>สแนปช็อตตัวอย่าง 12–13 มิ.ย.</small></span>
+          </a>
+          <a class="sublink" href="solar-meter-app/docs/meter-log-template.xlsx" download role="menuitem">
+            <span class="si">⬇️</span>
+            <span class="st">เทมเพลต Excel<small>ตารางบันทึกพร้อมสูตร (.xlsx)</small></span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <span class="spacer"></span>
+    <a class="ext" href="https://github.com/marketerFX/48_161" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+
+  <div class="stage">
+    <iframe id="stage" title="Solar Tools" allowfullscreen></iframe>
+  </div>
 
   <script>
-    // เผื่อกรณีเบราว์เซอร์บล็อก iframe ให้ redirect ไปหน้าเพจตรง ๆ
-    var page = "Sollar%20cell/Index_SolarCell.html";
-    var frame = document.querySelector("iframe");
-    frame.addEventListener("error", function () {
-      window.location.href = page;
+    // map ของเส้นทาง -> ไฟล์ที่จะโหลดเข้า iframe
+    var PAGES = {
+      "calc":           "Sollar%20cell/Index_SolarCell.html",
+      "meter":          "solar-meter-app/index.html",
+      "meter-analysis": "solar-meter-app/docs/dashboard.html"
+    };
+    var DEFAULT = "calc";
+    var frame   = document.getElementById("stage");
+    var menu    = document.getElementById("menu");
+    var meterItem = document.getElementById("meterItem");
+    var meterToggle = document.getElementById("meterToggle");
+
+    function show(target){
+      if(!PAGES[target]) target = DEFAULT;
+      frame.src = PAGES[target];
+
+      // อัปเดตสถานะ active ของลิงก์ทุกตัว
+      menu.querySelectorAll("[data-target]").forEach(function(el){
+        el.classList.toggle("active", el.getAttribute("data-target") === target);
+      });
+      // เมนูหลัก "บันทึกมิเตอร์" ให้ active เมื่ออยู่ในหน้าเมนูย่อย
+      var inMeter = (target === "meter" || target === "meter-analysis");
+      meterToggle.classList.toggle("active", inMeter);
+
+      if(location.hash.replace("#","") !== target){
+        history.replaceState(null, "", "#" + target);
+      }
+      closeMenu();
+    }
+
+    // เปิด/ปิดเมนูย่อย
+    function openMenu(){ meterItem.classList.add("open"); meterToggle.setAttribute("aria-expanded","true"); }
+    function closeMenu(){ meterItem.classList.remove("open"); meterToggle.setAttribute("aria-expanded","false"); }
+    meterToggle.addEventListener("click", function(e){
+      e.preventDefault();
+      meterItem.classList.contains("open") ? closeMenu() : openMenu();
     });
+    // คลิกนอกเมนู -> ปิด
+    document.addEventListener("click", function(e){
+      if(!meterItem.contains(e.target)) closeMenu();
+    });
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeMenu(); });
+
+    // คลิกลิงก์ที่มี data-target -> เปลี่ยนหน้าใน iframe (ไม่รีโหลดทั้งหน้า)
+    menu.addEventListener("click", function(e){
+      var link = e.target.closest("[data-target]");
+      if(!link) return;
+      e.preventDefault();
+      show(link.getAttribute("data-target"));
+    });
+
+    // รองรับลิงก์ตรง / ปุ่ม back-forward ผ่าน hash
+    window.addEventListener("hashchange", function(){
+      show(location.hash.replace("#","") || DEFAULT);
+    });
+
+    // โหลดครั้งแรก
+    show(location.hash.replace("#","") || DEFAULT);
   </script>
 </body>
 </html>
