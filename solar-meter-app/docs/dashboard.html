@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>วิเคราะห์เลขมิเตอร์ไฟฟ้า — SUN2000-5K</title>
+<style>
+  :root{
+    --ink:#0E1519; --card:#141D23; --raised:#1A252C; --line:#27343C;
+    --text:#E8EFF2; --muted:#8FA2AE; --faint:#5E6F79;
+    --grid:#F5A524; --grid-soft:rgba(245,165,36,.14);
+    --solar:#2DD4A7; --solar-soft:rgba(45,212,167,.14);
+    --danger:#F2545B; --danger-soft:rgba(242,84,91,.10);
+    --mono:ui-monospace,"SF Mono","DM Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,"Segoe UI","Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:radial-gradient(1200px 600px at 70% -10%,#16242c 0%,var(--ink) 55%);
+    color:var(--text); font-family:var(--sans); line-height:1.55;
+    -webkit-font-smoothing:antialiased; padding:28px 18px 64px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+
+  /* header / signature meter readout */
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--grid);margin:0 0 6px}
+  h1{font-size:clamp(20px,4.4vw,26px);font-weight:650;margin:0 0 2px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13.5px;margin:0}
+
+  .readout{
+    margin:22px 0 26px;background:linear-gradient(180deg,#10191e,#0c1216);
+    border:1px solid var(--line);border-radius:16px;padding:18px 20px;
+    display:flex;flex-wrap:wrap;align-items:center;gap:18px 26px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  .readout .lab{font-size:12px;color:var(--muted);letter-spacing:.04em}
+  .digits{display:flex;gap:5px;margin-top:6px}
+  .digits span{
+    font-family:var(--mono);font-size:clamp(26px,7vw,40px);font-weight:600;
+    background:#06090b;border:1px solid #222e35;border-radius:7px;
+    width:.78em;text-align:center;padding:.06em 0;color:var(--grid);
+    text-shadow:0 0 14px rgba(245,165,36,.35);
+  }
+  .readout .meta{font-family:var(--mono);font-size:12.5px;color:var(--faint);align-self:flex-end}
+  .readout .meta b{color:var(--text);font-weight:600}
+
+  /* kpi grid */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 26px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px 14px}
+  .kpi .v{font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:-.02em}
+  .kpi .v small{font-size:12px;color:var(--muted);font-weight:500;margin-left:2px}
+  .kpi .k{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .kpi.night .v{color:var(--grid)} .kpi.day .v{color:var(--solar)}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 18px}
+  .h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 4px}
+  h2{font-size:15.5px;font-weight:600;margin:0;letter-spacing:-.01em}
+  .tag{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.05em}
+  .lead{color:var(--muted);font-size:13px;margin:0 0 14px}
+
+  svg{width:100%;height:auto;display:block}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0px}
+
+  /* css bars */
+  .bars{display:flex;align-items:flex-end;gap:14px;height:190px;padding:6px 4px 0;border-bottom:1px solid var(--line)}
+  .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .bar .col{width:100%;max-width:84px;border-radius:8px 8px 0 0;position:relative;transition:height .2s}
+  .bar.day .col{background:linear-gradient(180deg,var(--solar),rgba(45,212,167,.35))}
+  .bar.night .col{background:linear-gradient(180deg,var(--grid),rgba(245,165,36,.35))}
+  .bar .num{font-family:var(--mono);font-size:18px;font-weight:600;margin-bottom:6px}
+  .bar.day .num{color:var(--solar)} .bar.night .num{color:var(--grid)}
+  .xlabels{display:flex;gap:14px;margin-top:9px}
+  .xlabels div{flex:1;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.35}
+  .xlabels b{color:var(--text);font-weight:600;font-family:var(--mono)}
+
+  /* rate compare */
+  .rate{margin-top:6px}
+  .rate .row{display:flex;align-items:center;gap:12px;margin:10px 0}
+  .rate .rl{width:78px;font-size:12.5px;color:var(--muted);flex:none}
+  .rate .track{flex:1;background:var(--raised);border-radius:8px;height:30px;overflow:hidden;position:relative}
+  .rate .fill{height:100%;border-radius:8px;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-family:var(--mono);font-weight:600;font-size:13px;color:#08110d}
+  .rate .day{background:var(--solar)} .rate .night{background:var(--grid)}
+
+  /* anomaly */
+  .alert{border:1px solid rgba(242,84,91,.4);background:var(--danger-soft);border-radius:16px;padding:20px;margin:0 0 18px}
+  .alert h2{color:var(--danger)}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+  .cmp div{background:#10171b;border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .cmp .v{font-family:var(--mono);font-size:24px;font-weight:600}
+  .cmp .a .v{color:var(--solar)} .cmp .b .v{color:var(--danger)}
+  .cmp .k{font-size:12px;color:var(--muted);margin-top:4px}
+  .steps{list-style:none;padding:0;margin:14px 0 0;counter-reset:s}
+  .steps li{position:relative;padding:9px 0 9px 38px;border-top:1px solid var(--line);font-size:13.5px;color:var(--text)}
+  .steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:9px;width:24px;height:24px;border-radius:7px;background:var(--raised);color:var(--grid);font-family:var(--mono);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
+  .steps b{color:var(--solar)}
+
+  .note{font-size:12px;color:var(--faint);text-align:center;margin:22px 0 0;font-family:var(--mono);letter-spacing:.03em}
+  @media(max-width:560px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .cmp{grid-template-columns:1fr}
+    .readout{gap:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">Grid Meter Analysis</p>
+  <h1>วิเคราะห์เลขมิเตอร์ไฟฟ้าจากการไฟฟ้า</h1>
+  <p class="sub">ระบบ Huawei SUN2000-5K-LB0 · SN 10263C316074 · บันทึก 12–13 มิ.ย. 2026</p>
+
+  <div class="readout">
+    <div>
+      <div class="lab">เลขมิเตอร์ล่าสุด</div>
+      <div class="digits"><span>9</span><span>3</span><span>0</span><span>8</span><span>2</span></div>
+    </div>
+    <div class="meta">หน่วยซื้อจากกริด (kWh)<br>อ่านเมื่อ <b>13/6 16:30</b></div>
+    <div class="meta">กินไปทั้งหมด<br><b>+32 หน่วย</b> ใน 31.5 ชม.</div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">32<small>หน่วย</small></div><div class="k">รวมทั้งช่วงบันทึก</div></div>
+    <div class="kpi"><div class="v">1.02<small>/ชม.</small></div><div class="k">อัตราเฉลี่ยรวม</div></div>
+    <div class="kpi day"><div class="v">0.86<small>/ชม.</small></div><div class="k">กลางวัน (มีแดด)</div></div>
+    <div class="kpi night"><div class="v">1.23<small>/ชม.</small></div><div class="k">กลางคืน (ไม่มีแดด)</div></div>
+  </div>
+
+  <section>
+    <div class="h"><h2>เลขมิเตอร์สะสมตามแกนเวลาจริง</h2><span class="tag">cumulative · kWh</span></div>
+    <p class="lead">แกนนอนสเกลตามชั่วโมงจริง ความชันของเส้น = ความเร็วในการกินไฟ ยิ่งชันยิ่งกินเร็ว สังเกตช่วงกลางคืน (พื้นเหลือง) เส้นชันกว่าช่วงกลางวัน (พื้นเขียว) ชัดเจน</p>
+    <svg id="lineChart" viewBox="0 0 720 380" role="img" aria-label="กราฟเส้นเลขมิเตอร์สะสม"></svg>
+    <div class="legend">
+      <span><i style="background:var(--solar-soft);border:1px solid var(--solar)"></i>ช่วงกลางวัน (โซลาร์ช่วย)</span>
+      <span><i style="background:var(--grid-soft);border:1px solid var(--grid)"></i>ช่วงกลางคืน (พึ่งกริดล้วน)</span>
+      <span><i style="background:var(--grid);border-radius:50%"></i>จุดที่จดเลขมิเตอร์</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="h"><h2>หน่วยที่กินแต่ละช่วง</h2><span class="tag">per interval</span></div>
+    <p class="lead">แท่งกลางคืนสูงสุดที่ 16 หน่วย แต่อย่าลืมว่ามันยาว 13 ชม. ตัวเลขบนแท่งคืออัตราต่อชั่วโมงที่หักผลของเวลาออกแล้ว</p>
+    <div class="bars">
+      <div class="bar day"><div class="num">0.75/ชม.</div><div class="col" style="height:37.5%"></div></div>
+      <div class="bar night"><div class="num">1.23/ชม.</div><div class="col" style="height:100%"></div></div>
+      <div class="bar day"><div class="num">0.95/ชม.</div><div class="col" style="height:62.5%"></div></div>
+    </div>
+    <div class="xlabels">
+      <div><b>6</b> หน่วย<br>กลางวัน 12/6<br>09:00–17:00 · 8ชม.</div>
+      <div><b>16</b> หน่วย<br>กลางคืน 12–13/6<br>17:00–06:00 · 13ชม.</div>
+      <div><b>10</b> หน่วย<br>กลางวัน 13/6<br>06:00–16:30 · 10.5ชม.</div>
+    </div>
+
+    <div class="rate" style="margin-top:22px">
+      <p class="lead" style="margin-bottom:4px">เทียบอัตราต่อชั่วโมง กลางวัน vs กลางคืน</p>
+      <div class="row"><div class="rl">กลางวัน</div><div class="track"><div class="fill day" style="width:70%">0.86 /ชม.</div></div></div>
+      <div class="row"><div class="rl">กลางคืน</div><div class="track"><div class="fill night" style="width:100%">1.23 /ชม.</div></div></div>
+      <p class="lead" style="margin-top:10px">กลางวันกินช้ากว่ากลางคืนราว 30% เพราะแดดมาช่วยแบ่งเบา → โซลาร์ทำงานได้ตามที่ควร แต่ไม่เป็นศูนย์เพราะไม่มีแบต พอเมฆบัง/ฝนหรือโหลดเด้งก็ดึงกริดทันที</p>
+    </div>
+  </section>
+
+  <div class="alert">
+    <div class="h"><h2>จุดที่ต้องตรวจสอบด่วน</h2><span class="tag">verify</span></div>
+    <p class="lead">มิเตอร์จริงเดินเร็วกว่าที่แอปบันทึกอย่างมีนัยสำคัญ — เฉพาะช่วงกลางวันของวันที่ 13 มิเตอร์เดินไป 10 หน่วย แต่แอปบอกว่าทั้งวัน 24 ชม. ดึงจากกริดแค่ 7.44 หน่วย เป็นไปไม่ได้ที่ช่วงย่อยจะมากกว่าทั้งวัน</p>
+    <div class="cmp">
+      <div class="a"><div class="v">7.44</div><div class="k">แอป Huawei: ดึงจากกริด ทั้งวัน 13/6 (24 ชม.)</div></div>
+      <div class="b"><div class="v">10</div><div class="k">มิเตอร์จริง: เฉพาะ 06:00–16:30 (10.5 ชม.)</div></div>
+    </div>
+    <p class="lead" style="margin-bottom:0">ข้อสันนิษฐานหลัก: มิเตอร์นับไฟที่ขายออก (วันนี้ feed เข้ากริด 8.76 หน่วย ช่วง 06:00–16:30 พอดี) เป็นไฟที่ซื้อเข้า → คิดเลขคร่าวๆ ซื้อจริง ~1.5 + ขายออก ~8.5 ≈ 10 หน่วย ตรงเป๊ะ หากจริง = โดนคิดเงินค่าไฟที่ตัวเองผลิตเอง</p>
+    <ol class="steps">
+      <li><b>เทสต์กลางคืน:</b> จดเลขมิเตอร์ 20:00 และ 05:00 (ไม่มีแดด ขายออกไม่ได้) เทียบส่วนต่างกับค่า From grid ในแอปช่วงเดียวกัน</li>
+      <li><b>อ่านผล:</b> ถ้ากลางคืนตรงแต่กลางวันไม่ตรง = มิเตอร์นับไฟขายเป็นไฟซื้อ ต้องแจ้งการไฟฟ้าเปลี่ยนเป็นมิเตอร์ 2 ทาง (bidirectional)</li>
+      <li><b>ถ้ากลางคืนก็ไม่ตรง:</b> ปัญหาอยู่ที่ CT/การตั้งค่าสมาร์ทมิเตอร์ Huawei ให้ช่างเช็กทิศ CT</li>
+      <li><b>เทสต์เร็ว:</b> เที่ยงแดดดี ดูแอปให้แน่ใจว่ากำลัง feed เข้ากริด แล้วไปดูหน้ามิเตอร์ ถ้าเลขยังเดินขึ้น = นับผิดแน่นอน</li>
+    </ol>
+  </div>
+
+  <p class="note">เก็บไฟล์นี้ไว้เทียบรายวันได้ · ครั้งหน้าจดเลขเวลาเดิมทุกวัน (เช่น 00:00) จะเทียบกับแอปแบบวันต่อวันได้แม่นขึ้น</p>
+
+</div>
+
+<script>
+(function(){
+  var pts=[
+    {label:"12/6 09:00",t:0,v:93050},
+    {label:"12/6 17:00",t:8,v:93056},
+    {label:"13/6 06:00",t:21,v:93072},
+    {label:"13/6 16:30",t:31.5,v:93082}
+  ];
+  var segs=[
+    {x0:0,x1:8,kind:"day"},
+    {x0:8,x1:21,kind:"night"},
+    {x0:21,x1:31.5,kind:"day"}
+  ];
+  var W=720,H=380,pL=58,pR=22,pT=22,pB=48;
+  var tMin=0,tMax=31.5, vMin=93046,vMax=93086;
+  var X=function(t){return pL+(t-tMin)/(tMax-tMin)*(W-pL-pR);};
+  var Y=function(v){return (H-pB)-(v-vMin)/(vMax-vMin)*(H-pT-pB);};
+  var ns="http://www.w3.org/2000/svg";
+  var svg=document.getElementById("lineChart");
+  function el(n,a){var e=document.createElementNS(ns,n);for(var k in a)e.setAttribute(k,a[k]);return e;}
+
+  // defs gradient
+  var defs=el("defs",{});
+  defs.innerHTML='<linearGradient id="area" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#F5A524" stop-opacity="0.30"/>'+
+    '<stop offset="1" stop-color="#F5A524" stop-opacity="0.02"/></linearGradient>';
+  svg.appendChild(defs);
+
+  // day/night background bands
+  segs.forEach(function(s){
+    svg.appendChild(el("rect",{x:X(s.x0),y:pT,width:X(s.x1)-X(s.x0),height:H-pT-pB,
+      fill:s.kind==="day"?"rgba(45,212,167,0.07)":"rgba(245,165,36,0.07)"}));
+  });
+
+  // y gridlines + labels
+  for(var v=93050; v<=93085; v+=5){
+    var y=Y(v);
+    svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,stroke:"#27343C","stroke-width":1,"stroke-dasharray":"2 5"}));
+    var tx=el("text",{x:pL-9,y:y+4,"text-anchor":"end",fill:"#5E6F79","font-size":11,"font-family":"monospace"});
+    tx.textContent=v; svg.appendChild(tx);
+  }
+
+  // x ticks at each reading
+  pts.forEach(function(p){
+    var x=X(p.t);
+    svg.appendChild(el("line",{x1:x,y1:H-pB,x2:x,y2:H-pB+5,stroke:"#3a4750","stroke-width":1}));
+    var tx=el("text",{x:x,y:H-pB+20,"text-anchor":"middle",fill:"#8FA2AE","font-size":11,"font-family":"monospace"});
+    tx.textContent=p.label.split(" ")[0]; svg.appendChild(tx);
+    var tx2=el("text",{x:x,y:H-pB+34,"text-anchor":"middle",fill:"#5E6F79","font-size":10.5,"font-family":"monospace"});
+    tx2.textContent=p.label.split(" ")[1]; svg.appendChild(tx2);
+  });
+
+  // area path
+  var d="M "+X(pts[0].t)+" "+(H-pB);
+  pts.forEach(function(p){d+=" L "+X(p.t)+" "+Y(p.v);});
+  d+=" L "+X(pts[pts.length-1].t)+" "+(H-pB)+" Z";
+  svg.appendChild(el("path",{d:d,fill:"url(#area)"}));
+
+  // line
+  var dl="M "+X(pts[0].t)+" "+Y(pts[0].v);
+  pts.forEach(function(p,i){if(i)dl+=" L "+X(p.t)+" "+Y(p.v);});
+  svg.appendChild(el("path",{d:dl,fill:"none",stroke:"#F5A524","stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"}));
+
+  // segment rate labels (midpoint)
+  var rates=["0.75/ชม.","1.23/ชม.","0.95/ชม."];
+  segs.forEach(function(s,i){
+    var mt=(s.x0+s.x1)/2;
+    var v0=pts[i].v, v1=pts[i+1].v, mv=(v0+v1)/2;
+    var t=el("text",{x:X(mt),y:Y(mv)-12,"text-anchor":"middle",
+      fill:s.kind==="night"?"#F5A524":"#2DD4A7","font-size":11.5,"font-weight":600,"font-family":"monospace"});
+    t.textContent=rates[i]; svg.appendChild(t);
+  });
+
+  // points + value labels
+  pts.forEach(function(p){
+    var x=X(p.t),y=Y(p.v);
+    svg.appendChild(el("circle",{cx:x,cy:y,r:4.5,fill:"#0E1519",stroke:"#F5A524","stroke-width":2.5}));
+    var t=el("text",{x:x,y:y-13,"text-anchor":"middle",fill:"#E8EFF2","font-size":12,"font-weight":600,"font-family":"monospace"});
+    t.textContent=p.v; svg.appendChild(t);
+  });
+})();
+</script>
+</body>
+</html>

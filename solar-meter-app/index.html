@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0E7C5A">
+<title>บันทึกมิเตอร์โซลาร์</title>
+<style>
+  :root{
+    --bg:#F7F3EC; --surface:#FFFFFF; --ink:#1E2A30; --muted:#5C6B73; --faint:#8A969C;
+    --line:#E6DFD2;
+    --buy:#B5641A; --buy-bg:#FCEBD4;        /* ไฟซื้อ / กริด */
+    --sell:#0E7C5A; --sell-bg:#D6F2E6;       /* ไฟขาย / โซลาร์ */
+    --bad:#BE3318; --bad-bg:#FBE2DC;
+    --ok:#0E7C5A; --ok-bg:#D6F2E6;
+    --warn:#9A6A05; --warn-bg:#FBEFCD;
+    --primary:#0E7C5A; --primary-press:#0B6149;
+    --shadow:0 2px 10px rgba(40,40,40,.06);
+    --r:18px;
+    --sans:"Sukhumvit Set","Noto Sans Thai",-apple-system,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:19px;line-height:1.5;-webkit-font-smoothing:antialiased;
+    padding-bottom:96px;
+  }
+  .app{max-width:480px;margin:0 auto;padding:0 16px}
+
+  header{
+    position:sticky;top:0;z-index:20;background:var(--bg);
+    padding:16px 16px 12px;max-width:480px;margin:0 auto;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  header .ttl{font-size:21px;font-weight:700;letter-spacing:-.01em}
+  header .date{font-size:14px;color:var(--muted);margin-top:1px}
+  .help-btn{flex:none;width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);
+    background:var(--surface);color:var(--ink);font-size:22px;font-weight:700;cursor:pointer}
+
+  .screen{display:none}
+  .screen.on{display:block}
+
+  .hint{background:var(--sell-bg);color:#0a5d44;border-radius:14px;padding:13px 16px;
+    font-size:16px;margin:6px 0 16px;font-weight:600}
+
+  .field{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);
+    padding:16px 16px 14px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .field .lab{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;margin-bottom:3px}
+  .field .ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+  .field.buy .ic{background:var(--buy-bg);color:var(--buy)}
+  .field.sell .ic{background:var(--sell-bg);color:var(--sell)}
+  .field.meter .ic{background:#E7EDF0;color:#33444D}
+  .field .sub{font-size:14px;color:var(--muted);margin:0 0 10px 44px}
+  .field input{width:100%;border:2px solid var(--line);border-radius:14px;
+    padding:14px 16px;font-size:30px;font-weight:700;font-family:var(--sans);
+    color:var(--ink);background:#FCFBF8;text-align:right;letter-spacing:.01em}
+  .field input:focus{outline:none;border-color:var(--primary);background:#fff}
+  .field input::placeholder{color:#C8CFD2;font-weight:600}
+  .field .unit{text-align:right;font-size:14px;color:var(--faint);margin-top:4px}
+
+  .save{width:100%;border:none;border-radius:16px;background:var(--primary);color:#fff;
+    font-family:var(--sans);font-size:23px;font-weight:700;padding:18px;min-height:64px;
+    cursor:pointer;box-shadow:0 4px 14px rgba(14,124,90,.28);margin-top:2px}
+  .save:active{background:var(--primary-press);transform:translateY(1px)}
+  .save:disabled{background:#B6C2BD;box-shadow:none}
+
+  .err{color:var(--bad);background:var(--bad-bg);border-radius:12px;padding:10px 14px;
+    font-size:16px;font-weight:600;margin-bottom:12px;display:none}
+  .err.on{display:block}
+
+  /* result card after save */
+  .result{margin-top:18px;border-radius:var(--r);overflow:hidden;border:1.5px solid var(--line);
+    box-shadow:var(--shadow);display:none}
+  .result.on{display:block;animation:pop .25s ease}
+  @keyframes pop{from{transform:scale(.97);opacity:0}to{transform:scale(1);opacity:1}}
+  .result .top{padding:14px 16px;font-size:18px;font-weight:700;color:#fff;display:flex;align-items:center;gap:10px}
+  .result .body{background:var(--surface);padding:14px 16px}
+  .deltas{display:flex;gap:8px;text-align:center}
+  .deltas .d{flex:1;background:#FAF8F3;border-radius:12px;padding:10px 6px}
+  .deltas .dn{font-size:24px;font-weight:800}
+  .deltas .dl{font-size:13px;color:var(--muted);margin-top:2px}
+  .d.m .dn{color:#33444D}.d.b .dn{color:var(--buy)}.d.s .dn{color:var(--sell)}
+  .result .msg{font-size:16px;margin-top:12px;color:var(--ink)}
+
+  /* summary */
+  .summary{border-radius:var(--r);padding:18px;margin:6px 0 16px;color:#fff;box-shadow:var(--shadow)}
+  .summary .vt{font-size:14px;font-weight:700;opacity:.9;letter-spacing:.02em}
+  .summary .vm{font-size:23px;font-weight:800;margin-top:4px;line-height:1.25}
+  .summary .vp{font-size:15px;margin-top:8px;opacity:.95}
+  .totals{display:flex;gap:10px;margin-bottom:16px}
+  .totals .t{flex:1;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;
+    padding:13px 10px;text-align:center;box-shadow:var(--shadow)}
+  .totals .tn{font-size:22px;font-weight:800}
+  .totals .tl{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.3}
+  .t.m .tn{color:#33444D}.t.b .tn{color:var(--buy)}.t.s .tn{color:var(--sell)}
+
+  .row-actions{display:flex;gap:10px;margin-bottom:18px}
+  .btn{flex:1;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+    font-family:var(--sans);font-size:16px;font-weight:700;padding:13px;border-radius:13px;cursor:pointer}
+  .btn:active{background:#f0ece3}
+  .btn.danger{color:var(--bad);border-color:#E8C9C1}
+
+  h2.sec{font-size:17px;font-weight:700;margin:6px 2px 10px}
+  .empty{text-align:center;color:var(--muted);padding:40px 20px;font-size:17px}
+  .empty .big{font-size:46px;margin-bottom:8px}
+
+  .item{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;
+    padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .item .ih{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .item .idt{font-size:16px;font-weight:700}
+  .badge{font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;white-space:nowrap}
+  .badge.ok{background:var(--ok-bg);color:var(--ok)}
+  .badge.bad{background:var(--bad-bg);color:var(--bad)}
+  .badge.warn{background:var(--warn-bg);color:var(--warn)}
+  .badge.none{background:#EEE9E0;color:var(--muted)}
+  .reads{display:flex;gap:8px;margin-bottom:8px}
+  .reads .rr{flex:1;text-align:center;background:#FAF8F3;border-radius:11px;padding:8px 4px}
+  .reads .rn{font-size:18px;font-weight:700}
+  .reads .rl{font-size:12px;color:var(--muted);margin-top:1px}
+  .rr.m .rn{color:#33444D}.rr.b .rn{color:var(--buy)}.rr.s .rn{color:var(--sell)}
+  .item .del{margin-top:6px;text-align:right}
+  .item .del button{border:none;background:none;color:var(--bad);font-family:var(--sans);
+    font-size:15px;font-weight:700;cursor:pointer;padding:6px 4px}
+  .item .dline{font-size:14px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:2px}
+  .item .dline b{color:var(--ink)}
+
+  /* bottom tabs */
+  .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--surface);
+    border-top:1.5px solid var(--line);display:flex;z-index:30;
+    padding-bottom:env(safe-area-inset-bottom)}
+  .tabs button{flex:1;border:none;background:none;font-family:var(--sans);cursor:pointer;
+    padding:11px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;
+    color:var(--muted);font-size:14px;font-weight:700}
+  .tabs button.on{color:var(--primary)}
+  .tabs .ti{width:28px;height:28px}
+
+  /* help modal */
+  .modal{position:fixed;inset:0;background:rgba(20,25,28,.45);z-index:50;display:none;
+    align-items:flex-end;justify-content:center}
+  .modal.on{display:flex}
+  .sheet{background:var(--surface);width:100%;max-width:480px;border-radius:22px 22px 0 0;
+    padding:22px 20px calc(24px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto}
+  .sheet h3{font-size:20px;margin:0 0 4px}
+  .sheet p.s{color:var(--muted);font-size:15px;margin:0 0 16px}
+  .hstep{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  .hstep .n{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    font-weight:800;font-size:16px}
+  .hstep.meter .n{background:#E7EDF0;color:#33444D}
+  .hstep.sell .n{background:var(--sell-bg);color:var(--sell)}
+  .hstep.buy .n{background:var(--buy-bg);color:var(--buy)}
+  .hstep .ht{font-weight:700;font-size:17px}
+  .hstep .hd{font-size:15px;color:var(--muted);margin-top:2px}
+  .sheet .close{width:100%;margin-top:16px;border:none;background:var(--primary);color:#fff;
+    font-family:var(--sans);font-size:19px;font-weight:700;padding:15px;border-radius:14px;cursor:pointer}
+  svg{display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="ttl">บันทึกมิเตอร์โซลาร์</div>
+    <div class="date" id="todayDate"></div>
+  </div>
+  <button class="help-btn" id="helpBtn" aria-label="วิธีใช้">?</button>
+</header>
+
+<div class="app">
+
+  <!-- ============ RECORD SCREEN ============ -->
+  <section class="screen on" id="scRecord">
+    <div class="hint">กรอกตัวเลข 3 ช่อง แล้วกดปุ่มสีเขียว “บันทึก”</div>
+    <div class="err" id="formErr"></div>
+
+    <div class="field meter">
+      <div class="lab"><span class="ic">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="11" r="3.4"/><path d="M12 11v-2"/></svg>
+      </span>เลขหน้ามิเตอร์การไฟฟ้า</div>
+      <div class="sub">เลขหน่วยรวมที่ตู้มิเตอร์ (kWh)</div>
+      <input id="inMeter" type="number" inputmode="decimal" step="any" placeholder="เช่น 93082">
+    </div>
+
+    <div class="field sell">
+      <div class="lab"><span class="ic">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 12l6-6 6 6"/></svg>
+      </span>หน่วยขายออก (ในแอป)</div>
+      <div class="sub">Positive active energy</div>
+      <input id="inSell" type="number" inputmode="decimal" step="any" placeholder="เช่น 19.23">
+    </div>
+
+    <div class="field buy">
+      <div class="lab"><span class="ic">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13"/><path d="M6 12l6 6 6-6"/></svg>
+      </span>หน่วยซื้อเข้า (ในแอป)</div>
+      <div class="sub">Negative active energy</div>
+      <input id="inBuy" type="number" inputmode="decimal" step="any" placeholder="เช่น 32.22">
+    </div>
+
+    <button class="save" id="saveBtn">บันทึก</button>
+
+    <div class="result" id="resultCard">
+      <div class="top" id="resTop"></div>
+      <div class="body">
+        <div class="deltas">
+          <div class="d m"><div class="dn" id="rdM">–</div><div class="dl">มิเตอร์เดิน</div></div>
+          <div class="d b"><div class="dn" id="rdB">–</div><div class="dl">ซื้อจริง</div></div>
+          <div class="d s"><div class="dn" id="rdS">–</div><div class="dl">ขายออก</div></div>
+        </div>
+        <div class="msg" id="resMsg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS SCREEN ============ -->
+  <section class="screen" id="scResults">
+    <div class="summary" id="summaryCard" style="background:#7A8A91">
+      <div class="vt">ผลการตรวจสอบ</div>
+      <div class="vm" id="sumVerdict">ยังไม่มีข้อมูล</div>
+      <div class="vp" id="sumDetail">เริ่มบันทึกค่าครั้งแรกได้เลย</div>
+    </div>
+
+    <div class="totals">
+      <div class="t m"><div class="tn" id="totM">0</div><div class="tl">มิเตอร์เดินรวม</div></div>
+      <div class="t b"><div class="tn" id="totB">0</div><div class="tl">ซื้อจริงรวม</div></div>
+      <div class="t s"><div class="tn" id="totS">0</div><div class="tl">ขายออกรวม</div></div>
+    </div>
+
+    <div class="row-actions">
+      <button class="btn" id="exportBtn">ส่งออกไฟล์ CSV</button>
+      <button class="btn danger" id="clearBtn">ล้างข้อมูล</button>
+    </div>
+
+    <h2 class="sec">ประวัติการจด</h2>
+    <div id="historyList"></div>
+  </section>
+
+</div>
+
+<!-- bottom tabs -->
+<nav class="tabs">
+  <button id="tabRecord" class="on" onclick="go('record')">
+    <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    บันทึกค่า
+  </button>
+  <button id="tabResults" onclick="go('results')">
+    <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 4-6"/></svg>
+    ผลและประวัติ
+  </button>
+</nav>
+
+<!-- help modal -->
+<div class="modal" id="helpModal">
+  <div class="sheet">
+    <h3>วิธีจดตัวเลข</h3>
+    <p class="s">จดเลขมิเตอร์ และค่าในแอป “ในเวลาเดียวกัน” ทุกครั้ง</p>
+    <div class="hstep meter"><div class="n">1</div><div><div class="ht">เลขหน้ามิเตอร์การไฟฟ้า</div><div class="hd">ดูที่ตู้มิเตอร์ กดปุ่มไล่จนเจอเลขหน่วยรวม (kWh) จดทั้งจุดทศนิยมถ้ามี</div></div></div>
+    <div class="hstep sell"><div class="n">2</div><div><div class="ht">หน่วยขายออก</div><div class="hd">ในแอป เปิด Device › Meter-1 › Real-time info › Positive active energy</div></div></div>
+    <div class="hstep buy"><div class="n">3</div><div><div class="ht">หน่วยซื้อเข้า</div><div class="hd">ในแอปหน้าเดียวกัน › Negative active energy</div></div></div>
+    <p class="s" style="margin-top:14px">เวลาที่ควรจด: เช้า 06:00 · เที่ยง 12:00 · เย็น 18:00 · ก่อนนอน 22:00 และจดตอนเที่ยงแดดดีให้บ่อยหน่อย</p>
+    <button class="close" id="helpClose">เข้าใจแล้ว</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var KEY="solarMeterLog_v1", TOL=1.0, mem=null;
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||[] }catch(e){ return mem||[] } }
+  function store(a){ mem=a; try{ localStorage.setItem(KEY,JSON.stringify(a)) }catch(e){} }
+
+  function pad(n){ return n<10?"0"+n:""+n; }
+  function fmt(ts){ var d=new Date(ts); return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()+"  "+pad(d.getHours())+":"+pad(d.getMinutes()); }
+  function num(v){ return (Math.round(v*100)/100); }
+  function el(id){ return document.getElementById(id); }
+
+  el("todayDate").textContent = fmt(Date.now());
+
+  // ---- analysis ----
+  function rows(){
+    var a=load().slice().sort(function(x,y){return x.ts-y.ts;});
+    var out=[];
+    for(var i=0;i<a.length;i++){
+      var r={e:a[i],dM:null,dB:null,dS:null,verdict:null};
+      if(i>0){
+        var p=a[i-1];
+        r.dM=num(a[i].meter-p.meter);
+        r.dB=num(a[i].imp-p.imp);
+        r.dS=num(a[i].exp-p.exp);
+        r.verdict=judge(r.dM,r.dB,r.dS);
+      }
+      out.push(r);
+    }
+    return out;
+  }
+  function judge(dM,dB,dS){
+    if(dM==null||dB==null) return {k:"none",t:"–"};
+    if(Math.abs(dM-dB)<=TOL) return {k:"ok",t:"ปกติ"};
+    if(dS>0 && Math.abs(dM-(dB+dS))<=TOL) return {k:"bad",t:"คิดไฟขายด้วย"};
+    return {k:"warn",t:"ตรวจสอบ"};
+  }
+
+  // ---- save ----
+  el("saveBtn").addEventListener("click",function(){
+    var m=parseFloat(el("inMeter").value), s=parseFloat(el("inSell").value), b=parseFloat(el("inBuy").value);
+    var err=el("formErr");
+    if(isNaN(m)||isNaN(s)||isNaN(b)){
+      err.textContent="กรุณากรอกตัวเลขให้ครบทั้ง 3 ช่องก่อนกดบันทึก";
+      err.classList.add("on"); return;
+    }
+    err.classList.remove("on");
+    var arr=load();
+    arr.push({id:Date.now()+"_"+Math.random().toString(36).slice(2,6),ts:Date.now(),meter:m,exp:s,imp:b});
+    store(arr);
+    showResult();
+    el("inMeter").value=""; el("inSell").value=""; el("inBuy").value="";
+    renderResults();
+  });
+
+  function showResult(){
+    var rs=rows(); if(!rs.length) return;
+    var last=rs[rs.length-1], card=el("resultCard"), top=el("resTop");
+    if(last.verdict==null){
+      top.style.background="#0E7C5A";
+      top.innerHTML="บันทึกแล้ว — นี่คือครั้งแรก";
+      el("rdM").textContent="–"; el("rdB").textContent="–"; el("rdS").textContent="–";
+      el("resMsg").textContent="จดอีกครั้งคราวหน้า ระบบจะเริ่มเปรียบเทียบให้";
+    }else{
+      var v=last.verdict, color={ok:"#0E7C5A",bad:"#BE3318",warn:"#9A6A05"}[v.k];
+      top.style.background=color;
+      top.innerHTML="บันทึกแล้ว — "+ (v.k==="bad"?"พบความผิดปกติ":v.k==="ok"?"ปกติ":"ควรตรวจสอบ");
+      el("rdM").textContent=last.dM; el("rdB").textContent=last.dB; el("rdS").textContent=last.dS;
+      var msg;
+      if(v.k==="ok") msg="มิเตอร์เดินเท่ากับไฟที่ซื้อจริง ถือว่าปกติ";
+      else if(v.k==="bad") msg="มิเตอร์เดิน "+last.dM+" หน่วย เท่ากับ ซื้อ+ขาย ("+last.dB+"+"+last.dS+") แปลว่ามิเตอร์คิดไฟที่ขายออกเป็นไฟซื้อด้วย";
+      else msg="ตัวเลขยังไม่ลงตัวพอดี เก็บข้อมูลช่วงเที่ยงเพิ่มอีกหน่อย";
+      el("resMsg").textContent=msg;
+    }
+    card.classList.add("on");
+  }
+
+  // ---- results screen ----
+  function renderResults(){
+    var rs=rows(), list=el("historyList");
+    var totM=0,totB=0,totS=0,n=0;
+    rs.forEach(function(r){ if(r.verdict){ totM+=r.dM; totB+=r.dB; totS+=r.dS; n++; } });
+    el("totM").textContent=num(totM); el("totB").textContent=num(totB); el("totS").textContent=num(totS);
+
+    var sc=el("summaryCard"), sv=el("sumVerdict"), sd=el("sumDetail");
+    if(rs.length<2){
+      sc.style.background="#7A8A91"; sv.textContent="ยังต้องจดอย่างน้อย 2 ครั้ง";
+      sd.textContent="จดเพิ่มอีก "+(2-rs.length)+" ครั้ง ระบบจะเริ่มตรวจให้";
+    }else if(totS<=0){
+      sc.style.background="#9A6A05"; sv.textContent="ยังไม่มีช่วงขายไฟ";
+      sd.textContent="ลองจดตอนเที่ยงแดดดี ตอนที่ในแอปกำลังจ่ายไฟออก";
+    }else{
+      var ratio=(totM-totB)/totS;
+      if(ratio>=0.7){
+        sc.style.background="#BE3318"; sv.textContent="พบปัญหา: มิเตอร์คิดไฟขายด้วย";
+        sd.textContent="ไฟที่ขายออกถูกคิดเป็นไฟซื้อ "+Math.round(ratio*100)+"% — ใช้เป็นหลักฐานแจ้งการไฟฟ้าได้";
+      }else if(ratio<=0.3){
+        sc.style.background="#0E7C5A"; sv.textContent="มิเตอร์ปกติ";
+        sd.textContent="มิเตอร์ไม่ได้คิดไฟที่ขายออกเป็นไฟซื้อ";
+      }else{
+        sc.style.background="#9A6A05"; sv.textContent="ยังไม่ชัดเจน";
+        sd.textContent="ไฟขายถูกคิดราว "+Math.round(ratio*100)+"% เก็บข้อมูลเพิ่มเพื่อความแน่ใจ";
+      }
+    }
+
+    if(!rs.length){
+      list.innerHTML='<div class="empty"><div class="big">＋</div>ยังไม่มีข้อมูล<br>กดแท็บ “บันทึกค่า” เพื่อเริ่ม</div>';
+      return;
+    }
+    var html="";
+    for(var i=rs.length-1;i>=0;i--){
+      var r=rs[i], e=r.e, v=r.verdict||{k:"none",t:"ครั้งแรก"};
+      html+='<div class="item">';
+      html+='<div class="ih"><div class="idt">'+fmt(e.ts)+'</div><span class="badge '+v.k+'">'+v.t+'</span></div>';
+      html+='<div class="reads">'
+          +'<div class="rr m"><div class="rn">'+e.meter+'</div><div class="rl">มิเตอร์</div></div>'
+          +'<div class="rr s"><div class="rn">'+e.exp+'</div><div class="rl">ขายออก</div></div>'
+          +'<div class="rr b"><div class="rn">'+e.imp+'</div><div class="rl">ซื้อเข้า</div></div></div>';
+      if(r.verdict){
+        html+='<div class="dline">เทียบครั้งก่อน: มิเตอร์เดิน <b>'+r.dM+'</b> · ซื้อ <b>'+r.dB+'</b> · ขาย <b>'+r.dS+'</b> หน่วย</div>';
+      }
+      html+='<div class="del"><button onclick="delEntry(\''+e.id+'\')">ลบรายการนี้</button></div>';
+      html+='</div>';
+    }
+    list.innerHTML=html;
+  }
+
+  window.delEntry=function(id){
+    if(!confirm("ต้องการลบรายการนี้ใช่ไหม")) return;
+    store(load().filter(function(x){return x.id!==id;}));
+    renderResults();
+  };
+
+  el("clearBtn").addEventListener("click",function(){
+    if(!load().length){ alert("ยังไม่มีข้อมูลให้ลบ"); return; }
+    if(!confirm("ลบข้อมูลทั้งหมดใช่ไหม การกระทำนี้ย้อนกลับไม่ได้")) return;
+    store([]); renderResults();
+  });
+
+  el("exportBtn").addEventListener("click",function(){
+    var rs=rows();
+    if(!rs.length){ alert("ยังไม่มีข้อมูลให้ส่งออก"); return; }
+    var head=["วันที่เวลา","เลขมิเตอร์","ขายออกสะสม","ซื้อเข้าสะสม","Δมิเตอร์","Δซื้อ","Δขาย","ผล"];
+    var lines=[head.join(",")];
+    rs.forEach(function(r){
+      var e=r.e;
+      lines.push(['"'+fmt(e.ts)+'"',e.meter,e.exp,e.imp,
+        r.dM==null?"":r.dM, r.dB==null?"":r.dB, r.dS==null?"":r.dS,
+        '"'+(r.verdict?r.verdict.t:"ครั้งแรก")+'"'].join(","));
+    });
+    var blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+    var url=URL.createObjectURL(blob), a=document.createElement("a");
+    a.href=url; a.download="meter-log.csv"; document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+  });
+
+  // ---- nav ----
+  window.go=function(s){
+    var rec=s==="record";
+    el("scRecord").classList.toggle("on",rec);
+    el("scResults").classList.toggle("on",!rec);
+    el("tabRecord").classList.toggle("on",rec);
+    el("tabResults").classList.toggle("on",!rec);
+    if(!rec) renderResults();
+    window.scrollTo(0,0);
+  };
+
+  // help
+  el("helpBtn").addEventListener("click",function(){ el("helpModal").classList.add("on"); });
+  el("helpClose").addEventListener("click",function(){ el("helpModal").classList.remove("on"); });
+  el("helpModal").addEventListener("click",function(ev){ if(ev.target===this) this.classList.remove("on"); });
+
+  renderResults();
+})();
+</script>
+</body>
+</html>

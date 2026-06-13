@@ -21,7 +21,8 @@
       radial-gradient(900px 600px at 12% -5%, #1d2a55 0%, transparent 55%),
       radial-gradient(800px 500px at 100% 0%, #3a2150 0%, transparent 50%),
       var(--bg);
-    background-attachment:fixed;padding:26px;line-height:1.55;min-height:100vh}
+    background-attachment:fixed;padding:26px;line-height:1.55;min-height:100vh;
+    overflow-x:hidden}
   .wrap{max-width:1240px;margin:0 auto}
   .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 
@@ -35,8 +36,9 @@
     border-radius:30px;font-size:13px;color:var(--muted);backdrop-filter:blur(12px)}
   .pill b{color:var(--gold)}
 
-  .layout{display:grid;grid-template-columns:330px 1fr;gap:22px}
-  @media(max-width:920px){.layout{grid-template-columns:1fr}}
+  .layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px}
+  .layout>div{min-width:0}
+  @media(max-width:920px){.layout{grid-template-columns:minmax(0,1fr)}}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;
     margin-bottom:22px;backdrop-filter:blur(16px);box-shadow:0 18px 40px -22px #000a}
@@ -54,7 +56,7 @@
     background:#fff;border:3px solid var(--gold);cursor:pointer;box-shadow:0 2px 8px #0008}
   input[type=number],select{width:100%;background:var(--card2);border:1px solid var(--line);
     color:var(--text);padding:10px 12px;border-radius:11px;font-size:14px;font-family:inherit}
-  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   details{margin-top:6px;border-top:1px solid var(--line);padding-top:14px}
   summary{cursor:pointer;font-size:13px;color:var(--muted);user-select:none;font-weight:600}
   .mini{font-size:11.5px;color:var(--muted);margin-top:5px}
@@ -68,15 +70,16 @@
   .verdict .t{font-size:14px;color:var(--text);position:relative}
 
   /* stat grid */
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
-  @media(max-width:920px){.stats{grid-template-columns:repeat(2,1fr)}}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(12px);position:relative;overflow:hidden}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+  @media(max-width:920px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(12px);position:relative;overflow:hidden;min-width:0}
   .stat .ic{position:absolute;top:12px;right:12px;font-size:20px;opacity:.5}
-  .stat .k{font-size:12px;color:var(--muted)}
-  .stat .v{font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-.5px}
+  .stat .k{font-size:12px;color:var(--muted);overflow-wrap:anywhere;padding-right:26px}
+  .stat .v{font-size:26px;font-weight:800;margin-top:6px;letter-spacing:-.5px;overflow-wrap:anywhere}
   .stat .d{font-size:11.5px;color:var(--muted);margin-top:2px}
 
   /* table */
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{padding:12px 12px;text-align:right;border-bottom:1px solid var(--line)}
   th:first-child,td:first-child{text-align:left}
@@ -113,7 +116,7 @@
   .meter .solarpart{background:linear-gradient(90deg,#fde68a,#facc15)}
   .meter .gridpart{background:linear-gradient(90deg,#fb7185,#ef4444);color:#fff}
   .capline{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;box-shadow:0 0 6px #fff}
-  .simstats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .simstats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px}
   .qf{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:13px;margin-top:14px;line-height:1.9}
   .qf b{color:var(--gold)}
   .hrsrow{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:8px}
@@ -135,15 +138,15 @@
   .sum-title{font-size:27px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:11px}
   .sum-sub{color:var(--muted);font-size:15.5px;margin-top:7px}
   .sum-sub b{color:var(--gold)}
-  .cmps{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
-  @media(max-width:820px){.cmps{grid-template-columns:1fr}}
-  .cmp{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:20px 20px 22px}
+  .cmps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:24px}
+  @media(max-width:820px){.cmps{grid-template-columns:minmax(0,1fr)}}
+  .cmp{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:20px 20px 22px;min-width:0}
   .cmp-h{font-size:17px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:9px}
   .cmp-h .n{flex:none;width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#ffd75e,#ff9d3d);
     color:#3a2400;display:grid;place-items:center;font-size:16px;font-weight:800}
   .cmp-note{font-size:12.5px;color:var(--muted);margin:0 0 16px 37px;line-height:1.5}
   .cmp-row{display:flex;align-items:stretch;gap:10px}
-  .cmp-box{flex:1;text-align:center;background:#0d142b;border:1px solid var(--line);border-radius:14px;padding:15px 8px}
+  .cmp-box{flex:1;min-width:0;text-align:center;background:#0d142b;border:1px solid var(--line);border-radius:14px;padding:15px 8px}
   .cmp-box.after{border-color:#34d39955;background:#0f2a22}
   .cmp-box .lab{font-size:13.5px;color:var(--muted);min-height:36px;display:flex;align-items:center;justify-content:center;line-height:1.3}
   .cmp-box .amt{font-size:29px;font-weight:800;letter-spacing:-.6px;margin-top:6px}
@@ -202,8 +205,10 @@
   .cell .cc .cu{font-size:10px;opacity:.6;font-weight:600;margin-left:1px}
   .cell.we{box-shadow:inset 0 0 0 1.5px #38bdf83a}
   .cell.empty{background:transparent !important;border:1px dashed var(--line);opacity:.3;min-height:60px}
-  .calsum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  .calsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
   @media(max-width:560px){.calsum{grid-template-columns:1fr}}
+  .gstat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+  @media(max-width:560px){.gstat3{grid-template-columns:1fr}}
   .calheat{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--muted);margin-top:15px;flex-wrap:wrap}
   .calheat .bar{height:9px;width:130px;border-radius:6px;
     background:linear-gradient(90deg,hsl(150 70% 45%),hsl(55 80% 50%),hsl(0 75% 52%))}
@@ -226,12 +231,26 @@
 
   /* larger text on small screens — easier for everyone, โดยเฉพาะผู้สูงอายุ */
   @media (max-width:600px){
-    body{padding:16px}
+    body{padding:14px}
     .sum-sub{font-size:14.5px} .cmp-note{font-size:13px}
     .mini{font-size:12.5px} .foot{font-size:12.5px}
-    .legend{font-size:13px} table{font-size:15px}
+    .legend{font-size:13px} table{font-size:14.5px}
     .field label{font-size:14px} .field label b{font-size:16px}
     .stat .k{font-size:13px} .stat .d{font-size:12.5px} .pill{font-size:12.5px}
+    /* tighter chrome so content fits the viewport */
+    .card{padding:16px;margin-bottom:16px;border-radius:15px}
+    .summary{padding:20px 16px 18px;border-radius:18px}
+    .stats{gap:10px} .stat{padding:13px} .stat .v{font-size:22px}
+    .verdict{padding:16px 16px} .verdict .h{font-size:17px}
+    th,td{padding:10px 8px}
+    .esum{padding:14px;gap:12px} .esum .applybtn{margin-left:0;width:100%}
+    .sum-final{padding:16px 18px;gap:14px} .sum-final .em{font-size:32px}
+    .appgrid{gap:9px}
+    .header h1,header h1{font-size:21px}
+  }
+  /* very small phones (≤380px) — drop stat grids to a single column */
+  @media (max-width:380px){
+    .stats{grid-template-columns:minmax(0,1fr)}
   }
 
   /* respect reduced-motion preference */
@@ -462,6 +481,7 @@
       <!-- comparison table -->
       <div class="card">
         <h2><span class="ic">📊</span> เปรียบเทียบค่าไฟ (บาท/เดือน · รวม VAT 7%)</h2>
+        <div class="tablewrap">
         <table>
           <thead><tr><th>สถานการณ์</th><th>มิเตอร์ปกติ</th><th>มิเตอร์ TOU</th><th>ถูกกว่า</th></tr></thead>
           <tbody>
@@ -470,6 +490,7 @@
             <tr style="border-top:2px solid var(--line)"><td>โซลาร์ช่วยประหยัด</td><td class="num best" id="sav_N">–</td><td class="num best" id="sav_T">–</td><td></td></tr>
           </tbody>
         </table>
+        </div>
       </div>
 
       <!-- 12 month -->
@@ -481,7 +502,7 @@
           <span><span class="dot" style="background:var(--gold)"></span>มิเตอร์ TOU + โซลาร์</span>
           <span><span class="dot" style="background:#3b4a6b"></span>ไม่มีโซลาร์ (ปัจจุบัน)</span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px">
+        <div class="gstat3">
           <div class="stat"><div class="k">รวมทั้งปี · ปกติ+โซลาร์</div><div class="v num" id="y_N" style="font-size:20px">–</div></div>
           <div class="stat"><div class="k">รวมทั้งปี · TOU+โซลาร์</div><div class="v num" id="y_T" style="font-size:20px;color:var(--gold)">–</div></div>
           <div class="stat"><div class="k">รวมทั้งปี · ไม่มีโซลาร์</div><div class="v num" id="y_B" style="font-size:20px;color:var(--muted)">–</div></div>
@@ -492,7 +513,7 @@
       <!-- detail -->
       <div class="card">
         <h2><span class="ic">🧾</span> รายละเอียดหน่วยไฟ/เดือน (หลังติดโซลาร์)</h2>
-        <table><tbody id="detail"></tbody></table>
+        <div class="tablewrap"><table><tbody id="detail"></tbody></table></div>
         <div class="foot" id="note"></div>
       </div>
 
